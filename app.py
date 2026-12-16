@@ -118,3 +118,20 @@ def on_nav_assessment() -> None:
 def on_nav_guide() -> None:
     st.session_state["active_page"] = "model_guide"
 
+
+def on_toggle_demo_mode() -> None:
+    st.session_state["active_page"] = "assessment"
+    if st.session_state.get("demo_preset") is None:
+        st.session_state["demo_preset"] = "healthy"
+        st.session_state["sample_selector"] = SAMPLE_OPTIONS[1]
+        _apply_preset_values(HEALTHY)
+    else:
+        st.session_state["demo_preset"] = None
+        st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
+        _apply_default_values()
+    _clear_prediction_state(mark_invalidated=True)
+
+
+def on_toggle_theme() -> None:
+    st.session_state["theme"] = "light" if st.session_state.get("theme") == "dark" else "dark"
+
