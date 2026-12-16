@@ -528,3 +528,340 @@ def get_prediction_backend(model_path: str = "models/final_sepsis_model.pkl"):
         return None, "predict_sepsis function is unavailable."
 
     return predict_fn, None
+
+
+# ============================================================
+# Theme CSS Generator
+# ============================================================
+
+def build_theme_css(t: ThemeTokens) -> str:
+    """Build complete CSS for dark/light themes, 1340px layout, Now highlight, focus rings, and mobile responsiveness."""
+    now_cell_selectors = ",\n".join(
+        f'.st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(4) [data-testid="stNumberInputContainer"]'
+        for k in VITAL_ORDER
+    )
+    now_col_wrap_selectors = ",\n".join(
+        f'.st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(4)'
+        for k in VITAL_ORDER
+    )
+    vital_row_hblocks = ",\n".join(
+        f'.st-key-vital_row_{k} [data-testid="stHorizontalBlock"]'
+        for k in VITAL_ORDER
+    )
+    vital_first_cols = ",\n".join(
+        f'.st-key-vital_row_{k} [data-testid="stColumn"]:first-child'
+        for k in VITAL_ORDER
+    )
+    vital_hour_cols = ",\n".join(
+        f'.st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(n+2)'
+        for k in VITAL_ORDER
+    )
+    mobile_hour_labels = "\n".join(
+        f"""
+        .st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(2)::before {{
+            content: "2 h ago";
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: {t.text_muted};
+            margin-bottom: 4px;
+        }}
+        .st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(3)::before {{
+            content: "1 h ago";
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: {t.text_muted};
+            margin-bottom: 4px;
+        }}
+        .st-key-vital_row_{k} [data-testid="stColumn"]:nth-child(4)::before {{
+            content: "Now";
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: {t.accent};
+            margin-bottom: 4px;
+        }}
+        """
+        for k in VITAL_ORDER
+    )
+
+    return f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {{
+    color-scheme: {t.mode};
+    --sl-bg: {t.bg};
+    --sl-card: {t.card};
+    --sl-text: {t.text};
+    --sl-muted: {t.text_muted};
+    --sl-accent: {t.accent};
+    --sl-border: {t.border};
+}}
+
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    background-color: {t.bg} !important;
+    color: {t.text} !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 16px !important;
+    overflow-x: hidden !important;
+}}
+
+/* Hide Streamlit chrome & wide sidebar */
+#MainMenu, footer, [data-testid="stSidebar"], [data-testid="collapsedControl"],
+[data-testid="stSidebarCollapsedControl"], [data-testid="stHeader"] {{
+    display: none !important;
+}}
+
+/* Centered 1340px maximum width */
+[data-testid="stMainBlockContainer"] {{
+    max-width: 1340px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 1.1rem 1.5rem 2.5rem !important;
+    box-sizing: border-box !important;
+}}
+
+/* Body typography */
+.stApp p, .stApp li, .stApp label, .stApp td, .stApp th {{
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 16px;
+    color: {t.text};
+}}
+
+.stApp small, .stApp [data-testid="stCaptionContainer"] p {{
+    font-size: 14px !important;
+    color: {t.text_muted} !important;
+}}
+
+/* Card surfaces with 16px corners & subtle borders */
+.st-key-sepsislens_header,
+.st-key-card_patient,
+.st-key-card_vitals,
+.st-key-card_risk,
+.st-key-card_trend,
+.st-key-guide_overview,
+.st-key-guide_metrics,
+.st-key-guide_features,
+.st-key-guide_shap {{
+    background-color: {t.card} !important;
+    border: 1px solid {t.border} !important;
+    border-radius: 16px !important;
+    padding: 16px 20px !important;
+    box-sizing: border-box !important;
+}}
+
+.st-key-sepsislens_header {{
+    padding: 10px 18px !important;
+    margin-bottom: 10px !important;
+}}
+
+/* Buttons */
+.stButton > button {{
+    font-family: 'Inter', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+    min-height: 42px !important;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease !important;
+}}
+
+.stButton > button[kind="primary"] {{
+    background-color: {t.accent} !important;
+    color: {t.accent_contrast} !important;
+    border: 1px solid {t.accent} !important;
+}}
+
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span {{
+    color: {t.accent_contrast} !important;
+    font-weight: 700 !important;
+}}
+
+.stButton > button[kind="secondary"] {{
+    background-color: {t.surface_alt} !important;
+    color: {t.text} !important;
+    border: 1px solid {t.border} !important;
+}}
+
+.stButton > button[kind="secondary"] p,
+.stButton > button[kind="secondary"] span {{
+    color: {t.text} !important;
+}}
+
+.stButton > button[kind="tertiary"] {{
+    background-color: transparent !important;
+    color: {t.text_muted} !important;
+    border: 1px solid transparent !important;
+}}
+
+.stButton > button[kind="tertiary"]:hover {{
+    background-color: {t.surface_alt} !important;
+    color: {t.text} !important;
+    border-color: {t.border} !important;
+}}
+
+.stButton > button:hover {{
+    border-color: {t.accent_border} !important;
+}}
+
+/* Visible keyboard focus across interactive elements */
+.stApp button:focus-visible,
+.stApp input:focus-visible,
+.stApp select:focus-visible,
+.stApp a:focus-visible,
+.stApp [tabindex]:focus-visible,
+.stApp [data-baseweb="select"] *:focus-visible {{
+    outline: 2.5px solid {t.accent} !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 4px {t.focus_ring} !important;
+}}
+
+[data-testid="stNumberInputContainer"]:focus-within,
+[data-baseweb="select"] > div:focus-within {{
+    border-color: {t.accent} !important;
+    box-shadow: 0 0 0 3px {t.focus_ring} !important;
+}}
+
+/* Number inputs & Selectboxes */
+[data-testid="stNumberInputContainer"] {{
+    background-color: {t.surface_alt} !important;
+    border: 1px solid {t.border} !important;
+    border-radius: 10px !important;
+}}
+
+[data-testid="stNumberInputContainer"] input {{
+    color: {t.text} !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    background-color: transparent !important;
+}}
+
+[data-testid="stNumberInputStepDown"],
+[data-testid="stNumberInputStepUp"] {{
+    background-color: transparent !important;
+    color: {t.text_muted} !important;
+    border-color: {t.border} !important;
+}}
+
+[data-testid="stNumberInputStepDown"]:hover,
+[data-testid="stNumberInputStepUp"]:hover {{
+    color: {t.accent} !important;
+    background-color: {t.accent_soft} !important;
+}}
+
+[data-baseweb="select"] > div {{
+    background-color: {t.surface_alt} !important;
+    border: 1px solid {t.border} !important;
+    border-radius: 10px !important;
+    color: {t.text} !important;
+    min-height: 42px !important;
+}}
+
+[data-baseweb="select"] span,
+[data-baseweb="select"] svg {{
+    color: {t.text} !important;
+    fill: {t.text} !important;
+}}
+
+[data-baseweb="popover"],
+[data-baseweb="menu"],
+[role="listbox"] {{
+    background-color: {t.card} !important;
+    border: 1px solid {t.border} !important;
+    border-radius: 12px !important;
+    color: {t.text} !important;
+}}
+
+[role="option"] {{
+    color: {t.text} !important;
+    background-color: {t.card} !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 15px !important;
+}}
+
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {{
+    background-color: {t.accent_soft} !important;
+    color: {t.accent} !important;
+}}
+
+/* Vital signs table rows & Teal/Mint highlight on "Now" column */
+.sl-table-divider {{
+    border-bottom: 1px solid {t.border};
+    margin: 6px 0 10px;
+}}
+
+{now_col_wrap_selectors} {{
+    background-color: {t.accent_soft} !important;
+    border-radius: 12px !important;
+    padding: 4px !important;
+}}
+
+{now_cell_selectors} {{
+    border-color: {t.accent_border} !important;
+    background-color: {t.card} !important;
+}}
+
+/* Educational-use notice */
+.sl-disclaimer {{
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background-color: {t.card};
+    border: 1px solid {t.border};
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: {t.text_muted};
+    font-size: 14px;
+    line-height: 1.5;
+}}
+
+/* Responsive stacking on mobile without sideways scrolling */
+@media (max-width: 900px) {{
+    [data-testid="stMainBlockContainer"] {{
+        padding: 0.75rem 0.9rem 2rem !important;
+    }}
+    .st-key-sepsislens_header,
+    .st-key-card_patient,
+    .st-key-card_vitals,
+    .st-key-card_risk,
+    .st-key-card_trend {{
+        padding: 14px !important;
+    }}
+}}
+
+@media (max-width: 640px) {{
+    /* Hide desktop table column headers; show inline mobile labels above each hour input */
+    .st-key-vitals_header_row {{
+        display: none !important;
+    }}
+    {vital_row_hblocks} {{
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding-bottom: 10px !important;
+        border-bottom: 1px solid {t.border} !important;
+    }}
+    {vital_first_cols} {{
+        flex: 0 0 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+    }}
+    {vital_hour_cols} {{
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }}
+    /* Keep 3 inputs cleanly inside 375px viewport without horizontal scroll */
+    .st-key-card_vitals [data-testid="stNumberInputStepDown"],
+    .st-key-card_vitals [data-testid="stNumberInputStepUp"] {{
+        display: none !important;
+    }}
+    {mobile_hour_labels}
+}}
+</style>
+"""
