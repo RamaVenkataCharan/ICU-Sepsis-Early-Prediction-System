@@ -121,3 +121,31 @@ DARK_THEME = ThemeTokens(
     track="rgba(155, 176, 197, 0.20)",
     grid="rgba(155, 176, 197, 0.12)",
 )
+
+LIGHT_THEME = ThemeTokens(
+    mode="light",
+    bg="#F3F7FB",
+    card="#FFFFFF",
+    surface_alt="#F7FAFD",
+    text="#0B1A2A",
+    text_muted="#4B6278",
+    accent="#007B74",
+    accent_contrast="#FFFFFF",
+    accent_soft="rgba(0, 123, 116, 0.09)",
+    accent_border="rgba(0, 123, 116, 0.38)",
+    border="rgba(11, 26, 42, 0.12)",
+    focus_ring="rgba(0, 123, 116, 0.28)",
+    low="#007B74",
+    low_bg="rgba(0, 123, 116, 0.10)",
+    medium="#B45309",
+    medium_bg="rgba(217, 119, 6, 0.10)",
+    high="#C81E32",
+    high_bg="rgba(200, 30, 50, 0.10)",
+    track="rgba(11, 26, 42, 0.12)",
+    grid="rgba(11, 26, 42, 0.08)",
+)
+
+
+def get_theme_tokens(mode: str) -> ThemeTokens:
+    """Return theme design tokens for 'dark' or 'light'."""
+    return LIGHT_THEME if mode == "light" else DARK_THEME
