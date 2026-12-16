@@ -340,3 +340,97 @@ def build_risk_gauge_html(
         f'<p style="margin:10px 0 0;font-size:14px;color:{t.text_muted};line-height:1.45;">{sub_note}</p>'
         f'</div>'
     )
+
+
+# ============================================================
+# Interactive Vital Trend Chart (Altair)
+# ============================================================
+
+def build_vital_trend_chart(
+    vital_key: str,
+    values: list[float],
+    t: ThemeTokens,
+) -> alt.Chart:
+    """Create a themed interactive Altair chart plotting the 3 hourly readings."""
+    name, unit, mn, mx, _, _, fmt = VITALS_META[vital_key]
+    df = pd.DataFrame(
+        {
+            "Hour": HOUR_LABELS,
+            "Order": [0, 1, 2],
+            "Value": [float(v) for v in values],
+            "Formatted": [f"{float(v):{fmt[1:]}} {unit}" for v in values],
+            "PointType": ["Prior", "Prior", "Now"],
+        }
+    )
+
+    vmin, vmax = min(values), max(values)
+    span = vmax - vmin
+    pad = max(span * 0.35, 1.0 if vital_key != "Temp" else 0.4)
+    y_low = max(mn - pad * 0.25, vmin - pad)
+    y_high = min(mx + pad * 0.25, vmax + pad)
+    if y_high <= y_low:
+        y_low, y_high = vmin - 1.0, vmax + 1.0
+
+    y_scale = alt.Scale(domain=[y_low, y_high], zero=False)
+    x_enc = alt.X(
+        "Hour:N",
+        sort=HOUR_LABELS,
+        axis=alt.Axis(title=None, labelAngle=0, labelPadding=8),
+    )
+    y_enc = alt.Y(
+        "Value:Q",
+        scale=y_scale,
+        axis=alt.Axis(title=f"{name} ({unit})", grid=True, tickCount=4),
+    )
+
+    area = (
+        alt.Chart(df)
+        .mark_area(
+            line=False,
+            color=t.accent,
+            opacity=0.14 if t.mode == "dark" else 0.11,
+        )
+        .encode(x=x_enc, y=alt.Y("Value:Q", scale=y_scale))
+    )
+
+    line = (
+        alt.Chart(df)
+        .mark_line(color=t.accent, strokeWidth=2.6)
+        .encode(x=x_enc, y=y_enc)
+    )
+
+    points = (
+        alt.Chart(df)
+        .mark_circle(stroke=t.card, strokeWidth=2.2)
+        .encode(
+            x=x_enc,
+            y=y_enc,
+            size=alt.condition(alt.datum.PointType == "Now", alt.value(155), alt.value(95)),
+            color=alt.condition(
+                alt.datum.PointType == "Now",
+                alt.value(t.accent),
+                alt.value(t.text_muted),
+            ),
+            tooltip=[
+                alt.Tooltip("Hour:N", title="Time"),
+                alt.Tooltip("Formatted:N", title=name),
+            ],
+        )
+    )
+
+    return (
+        alt.layer(area, line, points)
+        .properties(height=225, background="transparent")
+        .configure_view(strokeWidth=0, fill="transparent")
+        .configure_axis(
+            labelColor=t.text_muted,
+            titleColor=t.text_muted,
+            gridColor=t.grid,
+            domainColor=t.border,
+            tickColor=t.border,
+            labelFont="Inter, sans-serif",
+            titleFont="Inter, sans-serif",
+            labelFontSize=12,
+            titleFontSize=12,
+        )
+    )
