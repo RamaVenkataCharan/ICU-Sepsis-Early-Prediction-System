@@ -503,3 +503,28 @@ def validate_inputs(
                 break
 
     return errors, warnings
+
+
+def get_prediction_backend(model_path: str = "models/final_sepsis_model.pkl"):
+    """
+    Safely check whether the trained model and prediction function are available.
+
+    Returns (predict_fn | None, error_message | None).
+    """
+    path = Path(model_path)
+    if not path.is_file():
+        return None, f"Model file not found at '{model_path}'."
+
+    try:
+        predict_mod = importlib.import_module("src.predict")
+    except Exception as exc:
+        return None, f"Could not load prediction backend: {exc}"
+
+    if getattr(predict_mod, "model", None) is None:
+        return None, "Prediction model object is unavailable."
+
+    predict_fn = getattr(predict_mod, "predict_sepsis", None)
+    if not callable(predict_fn):
+        return None, "predict_sepsis function is unavailable."
+
+    return predict_fn, None
