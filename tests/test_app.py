@@ -144,6 +144,17 @@ class TestSepsisLensApp(unittest.TestCase):
             f"{expected_high['probability'] * 100:.1f}%",
         )
 
+    def test_demo_toggle_and_reset_button(self) -> None:
+        at = AppTest.from_file(APP_PATH).run()
+        at.button(key="nav_demo_btn").click().run()
+        self.assertEqual(at.session_state["demo_preset"], "healthy")
+        self.assertEqual(at.session_state["age_val"], HEALTHY["age"])
+
+        at.button(key="reset_btn").click().run()
+        self.assertIsNone(at.session_state["demo_preset"])
+        self.assertEqual(at.session_state["age_val"], 55)
+        self.assertIsNone(at.session_state["last_result"])
+
 
 
 if __name__ == "__main__":
