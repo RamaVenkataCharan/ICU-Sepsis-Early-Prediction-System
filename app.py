@@ -589,3 +589,23 @@ def render_model_guide_view(t) -> None:
             )
 
 
+# ============================================================
+# Application Entrypoint
+# ============================================================
+
+def main() -> None:
+    init_session_state()
+    tokens = get_theme_tokens(st.session_state["theme"])
+    st.markdown(build_theme_css(tokens), unsafe_allow_html=True)
+
+    render_slim_header(tokens)
+
+    if st.session_state["active_page"] == "model_guide":
+        render_model_guide_view(tokens)
+    else:
+        render_assessment_view(tokens)
+
+    render_educational_notice(tokens)
+
+
+main()
