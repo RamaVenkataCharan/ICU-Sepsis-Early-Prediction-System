@@ -233,3 +233,110 @@ def _arc_path(cx: float, cy: float, r: float, start_deg: float, end_deg: float) 
     large_arc = 1 if sweep_deg > 180 else 0
     sweep_flag = 1 if start_deg > end_deg else 0
     return f"M {x1:.2f} {y1:.2f} A {r:.2f} {r:.2f} 0 {large_arc} {sweep_flag} {x2:.2f} {y2:.2f}"
+
+
+def build_risk_gauge_html(
+    t: ThemeTokens,
+    state: str,
+    result: dict[str, Any] | None = None,
+    preset_label: str | None = None,
+    detail_message: str | None = None,
+) -> str:
+    """
+    Build the semicircular SVG risk gauge HTML.
+
+    state: 'result' | 'empty' | 'invalidated' | 'unavailable'
+    """
+    cx, cy, r = 140.0, 126.0, 98.0
+    track_d = _arc_path(cx, cy, r, 180.0, 0.0)
+
+    # Threshold tick coordinates (45% and 70% matching src/predict.py)
+    t45_in = _polar_point(cx, cy, r - 11, 180.0 - 0.45 * 180.0)
+    t45_out = _polar_point(cx, cy, r + 11, 180.0 - 0.45 * 180.0)
+    t70_in = _polar_point(cx, cy, r - 11, 180.0 - 0.70 * 180.0)
+    t70_out = _polar_point(cx, cy, r + 11, 180.0 - 0.70 * 180.0)
+
+    active_arc = ""
+    pct_text = "—"
+    label_text = "Awaiting assessment"
+    label_color = t.text_muted
+    label_bg = t.surface_alt
+    label_border = t.border
+    sub_note = detail_message or "Enter 3 hourly vital sign readings and run assessment."
+
+    if state == "unavailable":
+        pct_text = "Unavailable"
+        label_text = "Prediction unavailable"
+        label_color = t.high
+        label_bg = t.high_bg
+        label_border = t.high
+        sub_note = detail_message or "Model artifact could not be loaded. Vital trend chart remains usable."
+    elif state == "invalidated":
+        pct_text = "—"
+        label_text = "Score cleared"
+        label_color = t.medium
+        label_bg = t.medium_bg
+        label_border = t.medium
+        sub_note = detail_message or "Inputs changed. Click Run assessment to calculate a live score."
+    elif state == "result" and result is not None:
+        prob = max(0.0, min(1.0, float(result["probability"])))
+        risk_level = str(result["risk_level"])
+        prediction = int(result["prediction"])
+
+        if risk_level == "High":
+            gauge_color, label_bg = t.high, t.high_bg
+        elif risk_level == "Medium":
+            gauge_color, label_bg = t.medium, t.medium_bg
+        else:
+            gauge_color, label_bg = t.low, t.low_bg
+
+        label_color = gauge_color
+        label_border = gauge_color
+        pct_text = f"{prob * 100:.1f}%"
+        label_text = f"{risk_level} risk"
+        class_txt = "Sepsis risk predicted (≥50%)" if prediction == 1 else "Below classification threshold (<50%)"
+        sub_note = detail_message or class_txt
+
+        end_angle = 180.0 - max(0.015, prob) * 180.0
+        value_d = _arc_path(cx, cy, r, 180.0, end_angle)
+        nx, ny = _polar_point(cx, cy, r, end_angle)
+        active_arc = (
+            f'<path d="{value_d}" fill="none" stroke="{gauge_color}" stroke-width="16" stroke-linecap="round"/>'
+            f'<circle cx="{nx:.2f}" cy="{ny:.2f}" r="6" fill="{t.card}" stroke="{gauge_color}" stroke-width="3.5"/>'
+        )
+
+    sample_pill = ""
+    if preset_label and state == "result":
+        sample_pill = (
+            f'<div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;'
+            f'padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;'
+            f'background:{t.accent_soft};color:{t.accent};border:1px solid {t.accent_border};">'
+            f'Sample result · {preset_label}'
+            f'</div>'
+        )
+
+    pct_font_size = "22px" if state == "unavailable" else "34px"
+    aria_desc = f"Sepsis risk gauge: {pct_text}, {label_text}"
+
+    return (
+        f'<div role="region" aria-label="{aria_desc}" style="text-align:center;padding:4px 0 8px;">'
+        f'{sample_pill}'
+        f'<svg viewBox="0 0 280 154" style="width:100%;max-width:290px;height:auto;display:block;margin:0 auto;">'
+        f'<path d="{track_d}" fill="none" stroke="{t.track}" stroke-width="16" stroke-linecap="round"/>'
+        f'{active_arc}'
+        f'<line x1="{t45_in[0]:.1f}" y1="{t45_in[1]:.1f}" x2="{t45_out[0]:.1f}" y2="{t45_out[1]:.1f}" '
+        f'stroke="{t.text_muted}" stroke-width="1.5" opacity="0.55"/>'
+        f'<line x1="{t70_in[0]:.1f}" y1="{t70_in[1]:.1f}" x2="{t70_out[0]:.1f}" y2="{t70_out[1]:.1f}" '
+        f'stroke="{t.text_muted}" stroke-width="1.5" opacity="0.55"/>'
+        f'<text x="36" y="148" fill="{t.text_muted}" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">0%</text>'
+        f'<text x="140" y="114" fill="{t.text}" font-size="{pct_font_size}" font-weight="700" '
+        f'font-family="Inter, sans-serif" text-anchor="middle">{pct_text}</text>'
+        f'<text x="244" y="148" fill="{t.text_muted}" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">100%</text>'
+        f'</svg>'
+        f'<div style="display:inline-block;margin-top:4px;padding:6px 16px;border-radius:999px;'
+        f'font-size:15px;font-weight:700;color:{label_color};background:{label_bg};border:1px solid {label_border};">'
+        f'{label_text}'
+        f'</div>'
+        f'<p style="margin:10px 0 0;font-size:14px;color:{t.text_muted};line-height:1.45;">{sub_note}</p>'
+        f'</div>'
+    )
