@@ -174,3 +174,44 @@ def outline_icon(name: str, size: int = 18, color: str = "currentColor") -> str:
         f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
         f'stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;">{inner}</svg>'
     )
+
+
+def render_brand_logo(t: ThemeTokens, demo_active: bool = False) -> str:
+    """Render the SepsisLens outline SVG brand mark and wordmark."""
+    logo_svg = (
+        f'<svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true">'
+        f'<rect x="2" y="2" width="24" height="24" rx="7" stroke="{t.accent}" stroke-width="1.9"/>'
+        f'<polyline points="6 14.5 10 14.5 12 9 15.5 19 18 13.5 22 13.5" '
+        f'stroke="{t.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'</svg>'
+    )
+    badge = (
+        f'<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;'
+        f'background:{t.accent_soft};color:{t.accent};border:1px solid {t.accent_border};">'
+        f'Demo active</span>'
+        if demo_active
+        else ""
+    )
+    return (
+        f'<div class="sl-brand" style="display:flex;align-items:center;gap:10px;min-height:40px;">'
+        f'{logo_svg}'
+        f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
+        f'<span style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:{t.text};">SepsisLens</span>'
+        f'{badge}'
+        f'</div></div>'
+    )
+
+
+def render_section_heading(title: str, icon_name: str, t: ThemeTokens, badge_html: str = "") -> str:
+    """Render a consistent card header with an outline icon and optional badge."""
+    icon = outline_icon(icon_name, size=18, color=t.accent)
+    return (
+        f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;'
+        f'margin-bottom:8px;flex-wrap:wrap;">'
+        f'<div style="display:flex;align-items:center;gap:8px;">'
+        f'{icon}'
+        f'<span style="font-size:16px;font-weight:600;color:{t.text};letter-spacing:-0.01em;">{title}</span>'
+        f'</div>'
+        f'{badge_html}'
+        f'</div>'
+    )
