@@ -84,3 +84,27 @@ def create_rolling_mean_features(df):
         )
 
     return df
+
+
+# ============================================================
+# Rolling Standard Deviation Features
+# ============================================================
+
+def create_rolling_std_features(df):
+    """
+    Measures stability of
+    the last three readings.
+    """
+
+    for col in VITALS:
+        df[f"{col}_RollingStd_3"] = (
+            df.groupby("Patient_ID")[col]
+            .transform(
+                lambda x: x.rolling(
+                    window=3,
+                    min_periods=2
+                ).std()
+            )
+        )
+
+    return df
