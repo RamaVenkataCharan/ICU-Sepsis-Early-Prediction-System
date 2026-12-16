@@ -132,3 +132,27 @@ def create_rolling_max_features(df):
         )
 
     return df
+
+
+# ============================================================
+# Rolling Minimum Features
+# ============================================================
+
+def create_rolling_min_features(df):
+    """
+    Creates rolling minimum
+    of last three readings.
+    """
+
+    for col in VITALS:
+        df[f"{col}_RollingMin_3"] = (
+            df.groupby("Patient_ID")[col]
+            .transform(
+                lambda x: x.rolling(
+                    window=3,
+                    min_periods=1
+                ).min()
+            )
+        )
+
+    return df
