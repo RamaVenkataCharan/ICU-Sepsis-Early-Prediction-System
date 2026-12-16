@@ -465,6 +465,52 @@ def render_assessment_view(t) -> None:
             else:
                 st.html(build_risk_gauge_html(t, state="empty"))
 
+        # Card 4: Interactive Vital Trend Chart (Always Usable)
+        with st.container(key="card_trend", border=True):
+            st.html(render_section_heading("Vital Sign Trend", "trend", t))
+            selected_vital = st.selectbox(
+                "Vital sign to plot",
+                options=VITAL_ORDER,
+                format_func=lambda k: f"{VITALS_META[k][0]} ({VITALS_META[k][1]})",
+                key="trend_vital",
+            )
+            v_name, v_unit, _, _, _, _, v_fmt = VITALS_META[selected_vital]
+            readings = [float(x) if x is not None else 0.0 for x in vital_inputs[selected_vital]]
+            latest_val = readings[2]
+            delta_2h = latest_val - readings[0]
+            fmt_spec = v_fmt[1:]
+            delta_sign = "+" if delta_2h > 0 else ""
+
+            st.html(
+                f'<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;'
+                f'flex-wrap:wrap;padding:8px 12px;margin:2px 0 8px;border-radius:12px;'
+                f'background:{t.surface_alt};border:1px solid {t.border};">'
+                f'<div><span style="font-size:13px;color:{t.text_muted};display:block;">Latest reading (Now)</span>'
+                f'<span style="font-size:22px;font-weight:700;color:{t.accent};">'
+                f'{latest_val:{fmt_spec}} {v_unit}</span></div>'
+                f'<div style="text-align:right;">'
+                f'<span style="font-size:13px;color:{t.text_muted};display:block;">3 h change</span>'
+                f'<span style="font-size:15px;font-weight:600;color:{t.text};">'
+                f'{delta_sign}{delta_2h:{fmt_spec}} {v_unit}</span></div>'
+                f'</div>'
+            )
+
+            chart = build_vital_trend_chart(selected_vital, readings, t)
+            st.altair_chart(chart, width="stretch", theme=None)
+
+            st.html(
+                f'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;'
+                f'font-size:13px;color:{t.text_muted};padding-top:4px;">'
+                f'<span>2 h ago: <strong style="color:{t.text};">{readings[0]:{fmt_spec}} {v_unit}</strong></span>'
+                f'<span>1 h ago: <strong style="color:{t.text};">{readings[1]:{fmt_spec}} {v_unit}</strong></span>'
+                f'<span>Now: <strong style="color:{t.accent};">{readings[2]:{fmt_spec}} {v_unit}</strong></span>'
+                f'</div>'
+            )
+
+
+# ============================================================
+# Model Guide View
+# ============================================================
 
 def render_model_guide_view(t) -> None:
     with st.container(key="title_bar"):
