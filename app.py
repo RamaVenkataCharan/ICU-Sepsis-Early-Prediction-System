@@ -230,3 +230,14 @@ def render_slim_header(t) -> None:
                 width="stretch",
             )
 
+
+def render_educational_notice(t) -> None:
+    icon = outline_icon("shield", size=18, color=t.accent)
+    st.html(
+        f'<div class="sl-disclaimer" role="note" aria-label="Educational use notice">'
+        f'{icon}'
+        f'<div><strong style="color:{t.text};">Educational &amp; Research Use Only:</strong> '
+        f'SepsisLens demonstrates time-series machine learning on ICU vital signs (PhysioNet 2019). '
+        f'Outputs are not medical advice and must not replace clinical judgment, diagnosis, or treatment.</div>'
+        f'</div>'
+    )
