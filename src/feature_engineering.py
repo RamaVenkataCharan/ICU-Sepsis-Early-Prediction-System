@@ -108,3 +108,27 @@ def create_rolling_std_features(df):
         )
 
     return df
+
+
+# ============================================================
+# Rolling Maximum Features
+# ============================================================
+
+def create_rolling_max_features(df):
+    """
+    Creates rolling maximum
+    of last three readings.
+    """
+
+    for col in VITALS:
+        df[f"{col}_RollingMax_3"] = (
+            df.groupby("Patient_ID")[col]
+            .transform(
+                lambda x: x.rolling(
+                    window=3,
+                    min_periods=1
+                ).max()
+            )
+        )
+
+    return df
