@@ -243,6 +243,161 @@ def render_educational_notice(t) -> None:
     )
 
 
+# ============================================================
+# Assessment View
+# ============================================================
+
+def render_assessment_view(t) -> None:
+    # Page Title Row with Sample Selector & Reset Button
+    with st.container(key="title_bar"):
+        t_col, s_col, r_col = st.columns([2.7, 1.5, 0.7], vertical_alignment="bottom", gap="small")
+        with t_col:
+            st.html(
+                f'<div style="padding-bottom:2px;">'
+                f'<h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em;color:{t.text};">'
+                f'Sepsis Early Risk Assessment</h1>'
+                f'<p style="margin:4px 0 0;font-size:15px;color:{t.text_muted};">'
+                f'Enter three consecutive hourly ICU readings to run the live XGBoost sepsis risk model.</p>'
+                f'</div>'
+            )
+        with s_col:
+            st.selectbox(
+                "Sample patient",
+                options=SAMPLE_OPTIONS,
+                key="sample_selector",
+                on_change=on_sample_select,
+            )
+        with r_col:
+            st.button(
+                "Reset",
+                key="reset_btn",
+                icon=":material/restart_alt:",
+                type="secondary",
+                on_click=on_reset,
+                width="stretch",
+            )
+
+    demo_preset = st.session_state.get("demo_preset")
+    if demo_preset == "healthy":
+        st.info("Sample preset loaded: Healthy patient (stable ICU vitals). Click Run assessment to score.")
+    elif demo_preset == "high_risk":
+        st.warning("Sample preset loaded: High-risk patient (deteriorating ICU vitals). Click Run assessment to score.")
+
+    # 62 / 38 Desktop Split (stacks responsively on mobile)
+    left_col, right_col = st.columns([62, 38], gap="large")
+
+    vital_inputs: dict[str, list[float]] = {}
+    run_clicked = False
+
+    with left_col:
+        # Card 1: Age & ICU Stay with Units
+        with st.container(key="card_patient", border=True):
+            st.html(render_section_heading("Patient Baseline", "user", t))
+            p_c1, p_c2 = st.columns(2, gap="medium")
+            with p_c1:
+                age = st.number_input(
+                    "Age (years)",
+                    min_value=18,
+                    max_value=100,
+                    step=1,
+                    key="age_val",
+                    on_change=on_input_change,
+                )
+            with p_c2:
+                iculos = st.number_input(
+                    "ICU stay (hours)",
+                    min_value=1,
+                    max_value=200,
+                    step=1,
+                    key="iculos_val",
+                    on_change=on_input_change,
+                )
+
+        # Card 2: Editable 7-Vital x 3-Hour Table
+        with st.container(key="card_vitals", border=True):
+            st.html(
+                render_section_heading(
+                    "3-Hour Vital Signs Table",
+                    "activity",
+                    t,
+                    badge_html=(
+                        f'<span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;'
+                        f'background:{t.accent_soft};color:{t.accent};border:1px solid {t.accent_border};">'
+                        f'Now highlighted</span>'
+                    ),
+                )
+            )
+            with st.container(key="vitals_header_row"):
+                h0, h1, h2, h3 = st.columns([1.85, 1, 1, 1], vertical_alignment="center", gap="small")
+                h0.html(f'<span style="font-size:13px;font-weight:600;color:{t.text_muted};text-transform:uppercase;letter-spacing:0.04em;">Vital sign</span>')
+                h1.html(f'<span style="font-size:13px;font-weight:600;color:{t.text_muted};">2 h ago</span>')
+                h2.html(f'<span style="font-size:13px;font-weight:600;color:{t.text_muted};">1 h ago</span>')
+                h3.html(
+                    f'<span style="display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;'
+                    f'border-radius:999px;background:{t.accent};color:{t.accent_contrast};">Now</span>'
+                )
+                st.html('<div class="sl-table-divider"></div>')
+
+            for key in VITAL_ORDER:
+                name, unit, mn, mx, _, step, fmt = VITALS_META[key]
+                with st.container(key=f"vital_row_{key}"):
+                    c_lbl, c_h1, c_h2, c_h3 = st.columns([1.85, 1, 1, 1], vertical_alignment="center", gap="small")
+                    with c_lbl:
+                        st.html(
+                            f'<div style="line-height:1.25;">'
+                            f'<div style="font-size:15px;font-weight:600;color:{t.text};">{name}</div>'
+                            f'<div style="font-size:13px;color:{t.text_muted};">{unit} · {mn:g}–{mx:g}</div>'
+                            f'</div>'
+                        )
+                    v1 = c_h1.number_input(
+                        f"{name} {HOUR_LABELS[0]} ({unit})",
+                        min_value=mn,
+                        max_value=mx,
+                        step=step,
+                        format=fmt,
+                        label_visibility="collapsed",
+                        key=f"{key}{HOUR_SUFFIXES[0]}",
+                        on_change=on_input_change,
+                    )
+                    v2 = c_h2.number_input(
+                        f"{name} {HOUR_LABELS[1]} ({unit})",
+                        min_value=mn,
+                        max_value=mx,
+                        step=step,
+                        format=fmt,
+                        label_visibility="collapsed",
+                        key=f"{key}{HOUR_SUFFIXES[1]}",
+                        on_change=on_input_change,
+                    )
+                    v3 = c_h3.number_input(
+                        f"{name} {HOUR_LABELS[2]} ({unit})",
+                        min_value=mn,
+                        max_value=mx,
+                        step=step,
+                        format=fmt,
+                        label_visibility="collapsed",
+                        key=f"{key}{HOUR_SUFFIXES[2]}",
+                        on_change=on_input_change,
+                    )
+                    vital_inputs[key] = [v1, v2, v3]
+
+        # Belt-and-suspenders invalidation if inputs changed since last run
+        current_snapshot = _snapshot_inputs(age, iculos, vital_inputs)
+        if (
+            st.session_state.get("last_result") is not None
+            and st.session_state.get("last_assessed_inputs") != current_snapshot
+        ):
+            _clear_prediction_state(mark_invalidated=True)
+
+        blocking_errors, clinical_warnings = validate_inputs(age, iculos, vital_inputs)
+        if blocking_errors:
+            st.error("Validation error: " + " ".join(blocking_errors))
+        elif clinical_warnings:
+            st.warning("Clinical check: " + " ".join(clinical_warnings))
+
+
+        st.button('Run assessment', key='run_assessment_btn', width='stretch')
+
 def render_model_guide_view(t) -> None:
     with st.container(key="title_bar"):
         t_col, b_col = st.columns([3.8, 1.2], vertical_alignment="bottom", gap="small")
