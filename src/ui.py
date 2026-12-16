@@ -47,3 +47,25 @@ HIGH_RISK = {
     "DBP": [28.0, 22.0, 18.0],
     "Resp": [30.0, 33.0, 36.0],
 }
+
+VITAL_ORDER = ["HR", "O2Sat", "Temp", "SBP", "MAP", "DBP", "Resp"]
+
+# (display_name, unit, min_val, max_val, default_val, step, fmt)
+VITALS_META: dict[str, tuple[str, str, float, float, float, float, str]] = {
+    "HR": ("Heart rate", "bpm", 40.0, 200.0, 75.0, 1.0, "%.0f"),
+    "O2Sat": ("SpO₂", "%", 70.0, 100.0, 98.0, 1.0, "%.0f"),
+    "Temp": ("Temperature", "°C", 34.0, 42.0, 37.0, 0.1, "%.1f"),
+    "SBP": ("Systolic BP", "mmHg", 60.0, 200.0, 120.0, 1.0, "%.0f"),
+    "MAP": ("Mean arterial pressure", "mmHg", 40.0, 150.0, 85.0, 1.0, "%.0f"),
+    "DBP": ("Diastolic BP", "mmHg", 30.0, 130.0, 70.0, 1.0, "%.0f"),
+    "Resp": ("Respiratory rate", "/min", 5.0, 50.0, 16.0, 1.0, "%.0f"),
+}
+
+HOUR_LABELS = ["2 h ago", "1 h ago", "Now"]
+HOUR_SUFFIXES = ["_h1", "_h2", "_h3"]
+
+SAMPLE_OPTIONS = [
+    "Custom input",
+    "Healthy patient (demo)",
+    "High-risk patient (demo)",
+]
