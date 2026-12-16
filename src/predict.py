@@ -81,5 +81,37 @@ def predict_sepsis(patient_df):
     ]
 ]
 
+    # ========================================================
+    # Predict Class
+    # ========================================================
 
-    return {'prediction': 0, 'probability': 0.0, 'risk_level': 'Low'}
+    prediction = int(model.predict(latest_row)[0])
+
+    # ========================================================
+    # Predict Probability
+    # ========================================================
+
+    probability = float(model.predict_proba(latest_row)[0][1])
+
+    # ========================================================
+    # Risk Level
+    # ========================================================
+
+    if probability >= 0.70:
+        risk_level = "High"
+
+    elif probability >= 0.45:
+        risk_level = "Medium"
+
+    else:
+        risk_level = "Low"
+
+    # ========================================================
+    # Return Prediction
+    # ========================================================
+
+    return {
+        "prediction": prediction,
+        "probability": probability,
+        "risk_level": risk_level
+    }
