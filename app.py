@@ -395,8 +395,76 @@ def render_assessment_view(t) -> None:
         elif clinical_warnings:
             st.warning("Clinical check: " + " ".join(clinical_warnings))
 
+        run_clicked = st.button(
+            "Run assessment",
+            key="run_assessment_btn",
+            type="primary",
+            icon=":material/analytics:",
+            width="stretch",
+        )
 
-        st.button('Run assessment', key='run_assessment_btn', width='stretch')
+    # Check model availability and execute live prediction when requested
+    predict_fn, model_unavailable_reason = get_prediction_backend()
+
+    if run_clicked:
+        if blocking_errors:
+            st.session_state["validation_errors"] = blocking_errors
+            st.session_state["last_result"] = None
+        elif predict_fn is None:
+            st.session_state["prediction_error"] = model_unavailable_reason
+            st.session_state["last_result"] = None
+        else:
+            with right_col:
+                with st.spinner("Running 53-feature pipeline and XGBoost assessment..."):
+                    try:
+                        patient_df = build_patient_dataframe(age, iculos, vital_inputs)
+                        result = predict_fn(patient_df)
+                    except Exception as exc:
+                        st.session_state["last_result"] = None
+                        st.session_state["prediction_error"] = f"Model inference failed: {exc}"
+                    else:
+                        st.session_state["prediction_error"] = None
+                        st.session_state["validation_errors"] = []
+                        st.session_state["last_result"] = result
+                        st.session_state["last_assessed_inputs"] = current_snapshot
+                        st.session_state["last_result_preset"] = st.session_state.get("demo_preset")
+                        st.session_state["score_invalidated"] = False
+
+    with right_col:
+        # Card 3: Semicircular Risk Gauge
+        with st.container(key="card_risk", border=True):
+            st.html(render_section_heading("Sepsis Risk Gauge", "gauge", t))
+
+            preset_tag_map = {
+                "healthy": "Healthy patient",
+                "high_risk": "High-risk patient",
+            }
+
+            if predict_fn is None or st.session_state.get("prediction_error"):
+                gauge_html = build_risk_gauge_html(
+                    t,
+                    state="unavailable",
+                    detail_message=model_unavailable_reason or st.session_state.get("prediction_error"),
+                )
+                st.html(gauge_html)
+                st.error("Prediction unavailable — the trained model could not be loaded or executed. The vital trend chart below remains active.")
+            elif st.session_state.get("last_result") is not None:
+                res = st.session_state["last_result"]
+                res_preset = preset_tag_map.get(st.session_state.get("last_result_preset"))
+                st.html(build_risk_gauge_html(t, state="result", result=res, preset_label=res_preset))
+
+                risk_level = res["risk_level"]
+                if risk_level == "High":
+                    st.error("High risk (≥70%): immediate clinical review recommended.")
+                elif risk_level == "Medium":
+                    st.warning("Medium risk (45%–69.9%): continue close monitoring and clinical evaluation.")
+                else:
+                    st.success("Low risk (<45%): vital signs appear stable under current readings.")
+            elif st.session_state.get("score_invalidated"):
+                st.html(build_risk_gauge_html(t, state="invalidated"))
+            else:
+                st.html(build_risk_gauge_html(t, state="empty"))
+
 
 def render_model_guide_view(t) -> None:
     with st.container(key="title_bar"):
