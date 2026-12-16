@@ -215,3 +215,21 @@ def render_section_heading(title: str, icon_name: str, t: ThemeTokens, badge_htm
         f'{badge_html}'
         f'</div>'
     )
+
+
+# ============================================================
+# Semicircular Risk Gauge
+# ============================================================
+
+def _polar_point(cx: float, cy: float, r: float, angle_deg: float) -> tuple[float, float]:
+    rad = math.radians(angle_deg)
+    return cx + r * math.cos(rad), cy - r * math.sin(rad)
+
+
+def _arc_path(cx: float, cy: float, r: float, start_deg: float, end_deg: float) -> str:
+    x1, y1 = _polar_point(cx, cy, r, start_deg)
+    x2, y2 = _polar_point(cx, cy, r, end_deg)
+    sweep_deg = abs(start_deg - end_deg)
+    large_arc = 1 if sweep_deg > 180 else 0
+    sweep_flag = 1 if start_deg > end_deg else 0
+    return f"M {x1:.2f} {y1:.2f} A {r:.2f} {r:.2f} 0 {large_arc} {sweep_flag} {x2:.2f} {y2:.2f}"
