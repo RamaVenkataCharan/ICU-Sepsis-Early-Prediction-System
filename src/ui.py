@@ -149,3 +149,28 @@ LIGHT_THEME = ThemeTokens(
 def get_theme_tokens(mode: str) -> ThemeTokens:
     """Return theme design tokens for 'dark' or 'light'."""
     return LIGHT_THEME if mode == "light" else DARK_THEME
+
+
+# ============================================================
+# Outline SVG Icons & Logo
+# ============================================================
+
+_SVG_PATHS = {
+    "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    "activity": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    "gauge": '<path d="M12 16v-4"/><path d="M12 12l3.5-3.5"/><path d="M3.34 17A10 10 0 1 1 20.66 17"/>',
+    "trend": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    "alert": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    "book": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+}
+
+
+def outline_icon(name: str, size: int = 18, color: str = "currentColor") -> str:
+    """Return a clean inline SVG outline icon."""
+    inner = _SVG_PATHS.get(name, _SVG_PATHS["activity"])
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+        f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
+        f'stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;">{inner}</svg>'
+    )
