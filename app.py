@@ -135,3 +135,38 @@ def on_toggle_demo_mode() -> None:
 def on_toggle_theme() -> None:
     st.session_state["theme"] = "light" if st.session_state.get("theme") == "dark" else "dark"
 
+
+def on_sample_select() -> None:
+    selected = st.session_state.get("sample_selector", SAMPLE_OPTIONS[0])
+    if selected == SAMPLE_OPTIONS[1]:
+        st.session_state["demo_preset"] = "healthy"
+        _apply_preset_values(HEALTHY)
+    elif selected == SAMPLE_OPTIONS[2]:
+        st.session_state["demo_preset"] = "high_risk"
+        _apply_preset_values(HIGH_RISK)
+    else:
+        st.session_state["demo_preset"] = None
+        _apply_default_values()
+    _clear_prediction_state(mark_invalidated=True)
+
+
+def on_reset() -> None:
+    st.session_state["demo_preset"] = None
+    st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
+    _apply_default_values()
+    _clear_prediction_state(mark_invalidated=False)
+
+
+def on_input_change() -> None:
+    st.session_state["demo_preset"] = None
+    st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
+    _clear_prediction_state(mark_invalidated=True)
+
+
+def _snapshot_inputs(age, iculos, vital_inputs: dict[str, list[float]]) -> tuple:
+    return (
+        int(age) if age is not None else None,
+        int(iculos) if iculos is not None else None,
+        tuple((k, tuple(float(v) if v is not None else None for v in vital_inputs[k])) for k in VITAL_ORDER),
+    )
+
