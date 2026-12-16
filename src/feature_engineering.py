@@ -41,3 +41,22 @@ def create_lag_features(df):
         )
 
     return df
+
+
+# ============================================================
+# Change Features
+# ============================================================
+
+def create_change_features(df):
+    """
+    Calculates the difference between
+    current and previous readings.
+    """
+
+    for col in VITALS:
+        df[f"{col}_Change"] = (
+            df.groupby("Patient_ID")[col]
+            .diff()
+        )
+
+    return df
