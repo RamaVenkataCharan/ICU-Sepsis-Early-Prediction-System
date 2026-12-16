@@ -170,3 +170,63 @@ def _snapshot_inputs(age, iculos, vital_inputs: dict[str, list[float]]) -> tuple
         tuple((k, tuple(float(v) if v is not None else None for v in vital_inputs[k])) for k in VITAL_ORDER),
     )
 
+
+# ============================================================
+# Shared Header & Educational Notice
+# ============================================================
+
+def render_slim_header(t) -> None:
+    active_page = st.session_state["active_page"]
+    demo_active = st.session_state.get("demo_preset") is not None
+    theme_mode = st.session_state["theme"]
+
+    with st.container(key="sepsislens_header", border=True):
+        c_logo, c_assess, c_guide, c_demo, c_theme = st.columns(
+            [2.3, 1.15, 1.2, 1.3, 1.0],
+            vertical_alignment="center",
+            gap="small",
+        )
+        with c_logo:
+            st.html(render_brand_logo(t, demo_active=demo_active))
+        with c_assess:
+            st.button(
+                "Assessment",
+                key="nav_assessment_btn",
+                icon=":material/monitor_heart:",
+                type="primary" if active_page == "assessment" else "tertiary",
+                on_click=on_nav_assessment,
+                width="stretch",
+            )
+        with c_guide:
+            st.button(
+                "Model guide",
+                key="nav_guide_btn",
+                icon=":material/menu_book:",
+                type="primary" if active_page == "model_guide" else "tertiary",
+                on_click=on_nav_guide,
+                width="stretch",
+            )
+        with c_demo:
+            demo_label = "Demo: On" if demo_active else "Demo mode"
+            st.button(
+                demo_label,
+                key="nav_demo_btn",
+                icon=":material/science:",
+                type="secondary" if not demo_active else "primary",
+                on_click=on_toggle_demo_mode,
+                help="Toggle sample demo patient presets (Healthy or High-Risk in the Sample selector).",
+                width="stretch",
+            )
+        with c_theme:
+            toggle_label = "Light" if theme_mode == "dark" else "Dark"
+            toggle_icon = ":material/light_mode:" if theme_mode == "dark" else ":material/dark_mode:"
+            st.button(
+                toggle_label,
+                key="nav_theme_btn",
+                icon=toggle_icon,
+                type="secondary",
+                on_click=on_toggle_theme,
+                help="Switch between dark and light themes.",
+                width="stretch",
+            )
+
