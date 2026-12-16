@@ -155,6 +155,19 @@ class TestSepsisLensApp(unittest.TestCase):
         self.assertEqual(at.session_state["age_val"], 55)
         self.assertIsNone(at.session_state["last_result"])
 
+    def test_trend_chart_all_seven_vitals(self) -> None:
+        at = AppTest.from_file(APP_PATH).run()
+        for key in VITAL_ORDER:
+            at.selectbox(key="trend_vital").select(key).run()
+            self.assertEqual(len(at.exception), 0)
+            unit = VITALS_META[key][1]
+            self.assertIn(unit, _html_blocks(at))
+            chart = build_vital_trend_chart(key, [70.0, 75.0, 80.0], DARK_THEME)
+            spec = chart.to_dict()
+            self.assertEqual(len(spec["datasets"]), 1)
+            rows = next(iter(spec["datasets"].values()))
+            self.assertEqual([r["Value"] for r in rows], [70.0, 75.0, 80.0])
+
 
 
 if __name__ == "__main__":
