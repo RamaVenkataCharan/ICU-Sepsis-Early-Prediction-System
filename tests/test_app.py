@@ -67,6 +67,20 @@ class TestSepsisLensApp(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         self.assertIn("Sepsis Early Risk Assessment", _html_blocks(at))
 
+    def test_light_and_dark_theme_toggle(self) -> None:
+        at = AppTest.from_file(APP_PATH).run()
+        self.assertEqual(at.session_state["theme"], "dark")
+
+        at.button(key="nav_theme_btn").click().run()
+        self.assertEqual(at.session_state["theme"], "light")
+        light_html = _html_blocks(at)
+        self.assertIn("#F3F7FB", light_html)
+        self.assertIn("#FFFFFF", light_html)
+        self.assertIn("#007B74", light_html)
+
+        at.button(key="nav_theme_btn").click().run()
+        self.assertEqual(at.session_state["theme"], "dark")
+
 
 
 if __name__ == "__main__":
