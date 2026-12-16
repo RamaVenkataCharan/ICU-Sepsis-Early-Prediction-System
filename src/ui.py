@@ -69,3 +69,32 @@ SAMPLE_OPTIONS = [
     "Healthy patient (demo)",
     "High-risk patient (demo)",
 ]
+
+
+# ============================================================
+# Theme Tokens
+# ============================================================
+
+@dataclass(frozen=True)
+class ThemeTokens:
+    mode: str
+    bg: str
+    card: str
+    surface_alt: str
+    text: str
+    text_muted: str
+    accent: str
+    accent_contrast: str
+    accent_soft: str
+    accent_border: str
+    border: str
+    focus_ring: str
+    low: str
+    low_bg: str
+    medium: str
+    medium_bg: str
+    high: str
+    high_bg: str
+    track: str
+    grid: str
+
