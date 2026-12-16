@@ -98,3 +98,26 @@ class ThemeTokens:
     track: str
     grid: str
 
+
+DARK_THEME = ThemeTokens(
+    mode="dark",
+    bg="#08131F",
+    card="#101F2E",
+    surface_alt="#152739",
+    text="#F1F6FB",
+    text_muted="#9BB0C5",
+    accent="#4EE3C0",
+    accent_contrast="#08131F",
+    accent_soft="rgba(78, 227, 192, 0.12)",
+    accent_border="rgba(78, 227, 192, 0.42)",
+    border="rgba(155, 176, 197, 0.18)",
+    focus_ring="rgba(78, 227, 192, 0.35)",
+    low="#4EE3C0",
+    low_bg="rgba(78, 227, 192, 0.12)",
+    medium="#F5B749",
+    medium_bg="rgba(245, 183, 73, 0.14)",
+    high="#FF6B7A",
+    high_bg="rgba(255, 107, 122, 0.14)",
+    track="rgba(155, 176, 197, 0.20)",
+    grid="rgba(155, 176, 197, 0.12)",
+)
