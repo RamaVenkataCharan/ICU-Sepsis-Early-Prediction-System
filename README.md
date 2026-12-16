@@ -72,3 +72,49 @@ data/
 Then run the preprocessing notebook to automatically generate the processed training and testing datasets.
 
 ---
+
+# 🚀 Project Workflow
+
+```text
+Raw ICU Dataset
+        │
+        ▼
+Data Cleaning
+(SimpleImputer + GroupShuffleSplit)
+        │
+        ▼
+Time-Series Feature Engineering
+(53 Engineered Features)
+        │
+        ▼
+Model Comparison
+(Logistic Regression
+Random Forest
+XGBoost)
+        │
+        ▼
+Hyperparameter Optimization
+(RandomizedSearchCV)
+        │
+        ▼
+SHAP Explainability
+        │
+        ▼
+Interactive Streamlit Web Application
+```
+
+---
+# 🛠 Data Preprocessing
+
+Before training the model, the raw ICU data was cleaned and prepared to ensure reliable predictions.
+
+The preprocessing pipeline included:
+
+- Handling missing values using **SimpleImputer**
+- Patient-wise train/test splitting using **GroupShuffleSplit** to prevent data leakage
+- Sorting each patient's records chronologically
+- Preparing the dataset for time-series feature engineering
+
+Using a patient-wise split is important because multiple hourly records belong to the same patient. Without it, information from one patient could appear in both training and testing sets, leading to overly optimistic evaluation results.
+
+---
