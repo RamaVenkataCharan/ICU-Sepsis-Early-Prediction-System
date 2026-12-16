@@ -241,3 +241,82 @@ def render_educational_notice(t) -> None:
         f'Outputs are not medical advice and must not replace clinical judgment, diagnosis, or treatment.</div>'
         f'</div>'
     )
+
+
+def render_model_guide_view(t) -> None:
+    with st.container(key="title_bar"):
+        t_col, b_col = st.columns([3.8, 1.2], vertical_alignment="bottom", gap="small")
+        with t_col:
+            st.html(
+                f'<div>'
+                f'<h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em;color:{t.text};">'
+                f'Model Guide &amp; Clinical Pipeline</h1>'
+                f'<p style="margin:4px 0 0;font-size:15px;color:{t.text_muted};">'
+                f'Architecture, feature engineering, decision thresholds, and SHAP explainability.</p>'
+                f'</div>'
+            )
+        with b_col:
+            st.button(
+                "Back to assessment",
+                key="back_to_assessment_btn",
+                icon=":material/arrow_back:",
+                type="primary",
+                on_click=on_nav_assessment,
+                width="stretch",
+            )
+
+    c_left, c_right = st.columns([62, 38], gap="large")
+
+    with c_left:
+        with st.container(key="guide_overview", border=True):
+            st.html(render_section_heading("System Overview", "book", t))
+            st.markdown(
+                "SepsisLens evaluates **3 consecutive hourly ICU readings** using the trained "
+                "**XGBoost** classifier (`models/final_sepsis_model.pkl`) built on the "
+                "**PhysioNet 2019 Early Prediction of Sepsis Challenge** dataset (40,336 ICU patients)."
+            )
+            st.markdown(
+                "- **Classification threshold:** `0.50` (`prediction = 1` when predicted probability ≥ 50%)\n"
+                "- **Risk stratification bands:** Low `< 45%` · Medium `45%–69.9%` · High `≥ 70%`\n"
+                "- **Input window:** Age, ICU length of stay, and 7 core vital signs across `2 h ago`, `1 h ago`, and `Now`"
+            )
+
+        with st.container(key="guide_features", border=True):
+            st.html(render_section_heading("53 Engineered Time-Series Features", "activity", t))
+            st.markdown(
+                "| Feature Group | Formula / Window | Clinical Purpose |\n"
+                "|---|---|---|\n"
+                "| **Lag (`_Lag1`)** | Previous hour reading (`t - 1`) | Short-term historical reference |\n"
+                "| **Change (`_Change`)** | Current minus previous hour | Speed of vital sign shift |\n"
+                "| **Rolling Mean (`_RollingMean_3`)** | 3-hour moving average | Smooths transient sensor noise |\n"
+                "| **Rolling Std (`_RollingStd_3`)** | 3-hour standard deviation | Detects physiological instability |\n"
+                "| **Rolling Max / Min (`_RollingMax_3`, `_RollingMin_3`)** | 3-hour peak / trough | Captures spikes and sudden drops |\n"
+                "| **Pulse Pressure** | `SBP − DBP` | Arterial compliance & cardiac output proxy |\n"
+                "| **Shock Index** | `HR / SBP` | Classic circulatory instability & sepsis marker |"
+            )
+
+    with c_right:
+        with st.container(key="guide_metrics", border=True):
+            st.html(render_section_heading("Model Performance Summary", "gauge", t))
+            st.markdown(
+                "- **Algorithm:** XGBoost (`XGBClassifier`)\n"
+                "- **Recall:** `86.58%` (optimized at `0.50` threshold to reduce missed sepsis cases)\n"
+                "- **ROC-AUC:** `0.790`\n"
+                "- **PR-AUC:** `0.097` (~5× random baseline at ~1.8% prevalence)\n"
+                "- **Features:** `53` ordered clinical & temporal features"
+            )
+
+        with st.container(key="guide_shap", border=True):
+            st.html(render_section_heading("SHAP Explainability Drivers", "trend", t))
+            st.markdown(
+                "SHAP values quantify how each engineered feature pushes predicted sepsis risk higher or lower. "
+                "Across validation cohorts, the strongest overall drivers include:"
+            )
+            st.markdown(
+                "- `Temp_RollingMax_3` — peak fever trajectory\n"
+                "- `MAP_RollingMin_3` — lowest arterial perfusion pressure\n"
+                "- `ShockIndex` — heart-rate-to-SBP ratio\n"
+                "- `Resp_RollingMean_3` — sustained tachypnea trend"
+            )
+
+
