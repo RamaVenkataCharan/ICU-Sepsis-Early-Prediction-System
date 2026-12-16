@@ -168,6 +168,54 @@ class TestSepsisLensApp(unittest.TestCase):
             rows = next(iter(spec["datasets"].values()))
             self.assertEqual([r["Value"] for r in rows], [70.0, 75.0, 80.0])
 
+    def test_validation_and_model_unavailable_handling(self) -> None:
+        valid_vitals = {k: [VITALS_META[k][4]] * 3 for k in VITAL_ORDER}
+        errs, warns = validate_inputs(55, 5, valid_vitals)
+        self.assertEqual(errs, [])
+        self.assertEqual(warns, [])
+
+        bad_bp = dict(valid_vitals)
+        bad_bp["SBP"] = [70.0, 70.0, 70.0]
+        bad_bp["DBP"] = [80.0, 80.0, 80.0]
+        errs, warns = validate_inputs(55, 5, bad_bp)
+        self.assertEqual(errs, [])
+        self.assertTrue(len(warns) > 0)
+
+        missing_vitals = dict(valid_vitals)
+        missing_vitals["HR"] = [75.0, None, 75.0]
+        errs, _ = validate_inputs(55, 5, missing_vitals)
+        self.assertTrue(len(errs) > 0)
+
+        fn, err = get_prediction_backend("models/nonexistent_model.pkl")
+        self.assertIsNone(fn)
+        self.assertIsNotNone(err)
+
+        # Simulate model unavailable inside full Streamlit app: trend chart stays usable
+        orig_is_file = pathlib.Path.is_file
+
+        def _fake_is_file(self_path: pathlib.Path) -> bool:
+            if self_path.name == "final_sepsis_model.pkl":
+                return False
+            return orig_is_file(self_path)
+
+        with patch.object(pathlib.Path, "is_file", _fake_is_file):
+            at = AppTest.from_file(APP_PATH).run()
+            self.assertEqual(len(at.exception), 0)
+            self.assertIn("Prediction unavailable", _html_blocks(at))
+            at.button(key="run_assessment_btn").click().run()
+            self.assertEqual(len(at.exception), 0)
+            self.assertIn("Prediction unavailable", _html_blocks(at))
+            at.selectbox(key="trend_vital").select("Temp").run()
+            self.assertEqual(len(at.exception), 0)
+            self.assertIn("°C", _html_blocks(at))
+
+        # Verify gauge & CSS token coverage
+        for tokens in (DARK_THEME, LIGHT_THEME):
+            css = build_theme_css(tokens)
+            self.assertIn(tokens.bg, css)
+            self.assertIn(tokens.accent, css)
+            gauge = build_risk_gauge_html(tokens, "unavailable")
+            self.assertIn("Prediction unavailable", gauge)
 
 
 if __name__ == "__main__":
