@@ -42,7 +42,31 @@ def _html_blocks(at: AppTest) -> str:
 
 
 class TestSepsisLensApp(unittest.TestCase):
-    pass
+    def test_initial_render_and_navigation(self) -> None:
+        at = AppTest.from_file(APP_PATH).run()
+        self.assertEqual(len(at.exception), 0, f"Unexpected exceptions: {at.exception}")
+
+        combined = _html_blocks(at)
+        self.assertIn("SepsisLens", combined)
+        self.assertIn("Sepsis Early Risk Assessment", combined)
+        self.assertIn("Educational &amp; Research Use Only", combined)
+        self.assertIn("#08131F", combined)
+        self.assertIn("#101F2E", combined)
+        self.assertIn("#4EE3C0", combined)
+        self.assertIn("max-width: 1340px", combined)
+        self.assertIn("Awaiting assessment", combined)
+
+        # Navigate to Model guide and back
+        at.button(key="nav_guide_btn").click().run()
+        self.assertEqual(len(at.exception), 0)
+        guide_html = _html_blocks(at)
+        self.assertIn("Model Guide", guide_html)
+        self.assertIn("Educational &amp; Research Use Only", guide_html)
+
+        at.button(key="back_to_assessment_btn").click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertIn("Sepsis Early Risk Assessment", _html_blocks(at))
+
 
 
 if __name__ == "__main__":
