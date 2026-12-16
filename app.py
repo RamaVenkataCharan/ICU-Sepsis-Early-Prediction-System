@@ -69,3 +69,44 @@ def _apply_default_values() -> None:
         for suffix in HOUR_SUFFIXES:
             st.session_state[f"{key}{suffix}"] = float(default_val)
 
+
+def _clear_prediction_state(mark_invalidated: bool = False) -> None:
+    had_result = st.session_state.get("last_result") is not None
+    st.session_state["last_result"] = None
+    st.session_state["last_result_preset"] = None
+    st.session_state["last_assessed_inputs"] = None
+    st.session_state["prediction_error"] = None
+    st.session_state["validation_errors"] = []
+    st.session_state["score_invalidated"] = bool(mark_invalidated and had_result)
+
+
+def init_session_state() -> None:
+    defaults = {
+        "theme": "dark",
+        "active_page": "assessment",
+        "demo_preset": None,
+        "sample_selector": SAMPLE_OPTIONS[0],
+        "trend_vital": VITAL_ORDER[0],
+        "last_result": None,
+        "last_result_preset": None,
+        "last_assessed_inputs": None,
+        "score_invalidated": False,
+        "validation_errors": [],
+        "prediction_error": None,
+    }
+    for k, v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
+
+    if "age_val" not in st.session_state:
+        st.session_state["age_val"] = DEFAULT_AGE
+    if "iculos_val" not in st.session_state:
+        st.session_state["iculos_val"] = DEFAULT_ICULOS
+
+    for key in VITAL_ORDER:
+        default_val = VITALS_META[key][4]
+        for suffix in HOUR_SUFFIXES:
+            skey = f"{key}{suffix}"
+            if skey not in st.session_state:
+                st.session_state[skey] = float(default_val)
+
