@@ -110,3 +110,11 @@ def init_session_state() -> None:
             if skey not in st.session_state:
                 st.session_state[skey] = float(default_val)
 
+
+def on_nav_assessment() -> None:
+    st.session_state["active_page"] = "assessment"
+
+
+def on_nav_guide() -> None:
+    st.session_state["active_page"] = "model_guide"
+
