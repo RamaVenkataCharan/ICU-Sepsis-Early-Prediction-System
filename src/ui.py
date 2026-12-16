@@ -434,3 +434,25 @@ def build_vital_trend_chart(
             titleFontSize=12,
         )
     )
+
+
+# ============================================================
+# Input Assembly, Validation & Safe Prediction Loader
+# ============================================================
+
+def build_patient_dataframe(
+    age: int | float,
+    iculos: int | float,
+    vital_inputs: dict[str, list[float]],
+) -> pd.DataFrame:
+    """Build the 3-row chronological DataFrame expected by src.predict.predict_sepsis."""
+    iculos_int = int(iculos)
+    age_int = int(age)
+    return pd.DataFrame(
+        {
+            "Patient_ID": [99999, 99999, 99999],
+            "ICULOS": [max(1, iculos_int - 2), max(1, iculos_int - 1), iculos_int],
+            "Age": [age_int, age_int, age_int],
+            **{k: [float(v) for v in vital_inputs[k]] for k in VITAL_ORDER},
+        }
+    )
