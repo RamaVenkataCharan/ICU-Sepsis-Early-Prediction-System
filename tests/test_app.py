@@ -81,6 +81,69 @@ class TestSepsisLensApp(unittest.TestCase):
         at.button(key="nav_theme_btn").click().run()
         self.assertEqual(at.session_state["theme"], "dark")
 
+    def test_presets_equivalence_and_never_hardcoded(self) -> None:
+        # Ensure 89.8 is never hardcoded in source files
+        for rel in ("app.py", "src/ui.py"):
+            txt = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            self.assertNotIn("89.8", txt, f"Hardcoded 89.8 found in {rel}")
+
+        # 1. Default inputs equivalence
+        at = AppTest.from_file(APP_PATH).run()
+        at.button(key="run_assessment_btn").click().run()
+        default_df = build_patient_dataframe(
+            55, 5, {k: [VITALS_META[k][4]] * 3 for k in VITAL_ORDER}
+        )
+        expected_default = predict_sepsis(default_df)
+        self.assertEqual(at.session_state["last_result"], expected_default)
+        self.assertIn(f"{expected_default['probability'] * 100:.1f}%", _html_blocks(at))
+
+        # 2. Healthy preset equivalence & sample label
+        at.selectbox(key="sample_selector").select(SAMPLE_OPTIONS[1]).run()
+        self.assertIsNone(at.session_state["last_result"])
+        at.button(key="run_assessment_btn").click().run()
+        healthy_df = build_patient_dataframe(
+            HEALTHY["age"], HEALTHY["iculos"], {k: HEALTHY[k] for k in VITAL_ORDER}
+        )
+        expected_healthy = predict_sepsis(healthy_df)
+        self.assertEqual(at.session_state["last_result"], expected_healthy)
+        healthy_html = _html_blocks(at)
+        self.assertIn("Sample result · Healthy patient", healthy_html)
+        self.assertIn(f"{expected_healthy['probability'] * 100:.1f}%", healthy_html)
+
+        # 3. High-risk preset equivalence (widget-clamped bounds match original app.py)
+        at.selectbox(key="sample_selector").select(SAMPLE_OPTIONS[2]).run()
+        self.assertIsNone(at.session_state["last_result"])
+        at.button(key="run_assessment_btn").click().run()
+        clamped_high = {
+            k: [max(VITALS_META[k][2], min(VITALS_META[k][3], v)) for v in HIGH_RISK[k]]
+            for k in VITAL_ORDER
+        }
+        high_df = build_patient_dataframe(HIGH_RISK["age"], HIGH_RISK["iculos"], clamped_high)
+        expected_high = predict_sepsis(high_df)
+        self.assertEqual(at.session_state["last_result"], expected_high)
+        high_html = _html_blocks(at)
+        self.assertIn("Sample result · High-risk patient", high_html)
+        self.assertIn(f"{expected_high['probability'] * 100:.1f}%", high_html)
+
+        # 4. Modifying a single vital invalidates previous score and runs live on re-assessment
+        at.number_input(key="Temp_h3").set_value(36.8).run()
+        self.assertIsNone(at.session_state["last_result"])
+        self.assertTrue(at.session_state["score_invalidated"])
+        self.assertIn("Score cleared", _html_blocks(at))
+        self.assertNotIn("Sample result", _html_blocks(at))
+
+        at.button(key="run_assessment_btn").click().run()
+        modified_high = dict(clamped_high)
+        modified_high["Temp"] = [40.0, 40.4, 36.8]
+        expected_mod = predict_sepsis(
+            build_patient_dataframe(HIGH_RISK["age"], HIGH_RISK["iculos"], modified_high)
+        )
+        self.assertEqual(at.session_state["last_result"], expected_mod)
+        self.assertNotEqual(
+            f"{expected_mod['probability'] * 100:.1f}%",
+            f"{expected_high['probability'] * 100:.1f}%",
+        )
+
 
 
 if __name__ == "__main__":
