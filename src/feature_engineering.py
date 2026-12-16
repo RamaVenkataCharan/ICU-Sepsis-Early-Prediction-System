@@ -156,3 +156,52 @@ def create_rolling_min_features(df):
         )
 
     return df
+
+
+# ============================================================
+# Clinical Features
+# ============================================================
+
+def create_clinical_features(df):
+    """
+    Creates medically important features.
+    """
+
+    df["PulsePressure"] = (
+        df["SBP"] - df["DBP"]
+    )
+
+    df["ShockIndex"] = (
+        df["HR"] / df["SBP"]
+    )
+
+    return df
+
+
+# ============================================================
+# Main Feature Engineering Pipeline
+# ============================================================
+
+def engineer_features(df):
+    """
+    Runs the complete feature
+    engineering pipeline.
+    """
+
+    df = create_lag_features(df)
+
+    df = create_change_features(df)
+
+    df = create_rolling_mean_features(df)
+
+    df = create_rolling_std_features(df)
+
+    df = create_rolling_max_features(df)
+
+    df = create_rolling_min_features(df)
+
+    df = create_clinical_features(df)
+
+    df.fillna(0, inplace=True)
+
+    return df
