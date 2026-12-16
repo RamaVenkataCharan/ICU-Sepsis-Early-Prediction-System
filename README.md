@@ -225,3 +225,94 @@ A clinically important indicator often associated with circulatory instability a
 
 ---
 
+# 🤖 Model Comparison
+
+Three machine learning algorithms were evaluated on the engineered dataset.
+
+| Model | Purpose |
+|-------|---------|
+| Logistic Regression | Baseline linear classifier |
+| Random Forest | Ensemble tree model |
+| XGBoost | Gradient boosting model |
+
+Each model was evaluated using:
+
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC-AUC
+- PR-AUC
+
+Although Random Forest achieved competitive performance, **XGBoost consistently produced the highest ROC-AUC score**, making it the strongest overall classifier for this highly imbalanced medical dataset.
+
+For that reason, XGBoost was selected as the final production model.
+
+---
+
+# 🚀 Model Optimization
+
+The selected XGBoost model was further optimized using **RandomizedSearchCV**.
+
+Instead of manually tuning parameters, RandomizedSearchCV explored multiple combinations to identify the configuration that provided the best balance between detecting Sepsis cases and minimizing unnecessary false alarms.
+
+Several important parameters were optimized, including:
+
+- Learning Rate
+- Number of Trees
+- Maximum Tree Depth
+- Minimum Child Weight
+- Gamma
+- Subsample
+- Column Sampling
+- Scale Positive Weight
+
+Special attention was given to **Scale Positive Weight**, which helps XGBoost handle the severe class imbalance present in the dataset by assigning greater importance to the minority Sepsis class during training.
+
+The optimized model achieved significantly higher recall while maintaining strong discriminative performance.
+# 📊 Final Model Performance
+
+After hyperparameter optimization, the final XGBoost model achieved the following performance on the unseen test dataset.
+
+| Metric | Score |
+|---------|------:|
+| Accuracy | **42.46%** |
+| Precision | **2.57%** |
+| Recall | **89.65%** |
+| F1 Score | **4.99%** |
+| ROC-AUC | **0.7903** |
+| PR-AUC | **0.0976** |
+
+---
+
+## 📌 Why is the Accuracy Low?
+
+At first glance, an accuracy of **42.46%** may appear poor. However, this dataset is **highly imbalanced**, with healthy patients greatly outnumbering Sepsis patients.
+
+The primary objective of this project is **not to maximize overall accuracy**, but to **identify as many Sepsis patients as possible**.
+
+Missing a patient with Sepsis (False Negative) is significantly more dangerous than incorrectly flagging a healthy patient (False Positive). Therefore, the model was intentionally optimized to achieve a **very high Recall (89.65%)**, even if it resulted in lower overall accuracy.
+
+This trade-off is common in medical diagnosis systems where patient safety is the highest priority.
+
+---
+---
+
+## ⚠️ Known Limitations
+
+**PR-AUC in context**
+A PR-AUC of 0.0976 may look low in isolation, but with only ~1.8% Sepsis
+prevalence in this dataset, a random classifier would score around 0.018
+PR-AUC. This model performs roughly **5x better than random baseline**,
+which is the more meaningful comparison for severely imbalanced clinical data.
+
+**First-hour missing history**
+For a patient's first recorded hour, Lag and Change features have no prior
+reading to reference. These are currently filled with 0 as a simplification.
+This means "no prior data" and "genuinely no change" are represented
+identically, which could reduce sensitivity in early ICU hours — exactly
+when early detection matters most. A future improvement would be to add
+an explicit `is_first_hour` flag or u"A future improvement would be to add an explicit is_first_hour feature or explore more advanced temporal imputation techniques."
+
+---
+
