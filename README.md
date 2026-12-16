@@ -316,3 +316,55 @@ an explicit `is_first_hour` flag or u"A future improvement would be to add an ex
 
 ---
 
+# 🔍 Model Explainability using SHAP
+
+Machine learning models are often considered "black boxes" because they provide predictions without explaining their reasoning.
+
+To improve transparency, this project uses **SHAP (SHapley Additive exPlanations)**.
+
+SHAP helps answer important questions such as:
+
+- Which features contributed the most to a prediction?
+- Which features increased the patient's Sepsis risk?
+- Which features reduced the predicted risk?
+- How important is each feature overall?
+
+Using SHAP makes the model easier to interpret and helps build trust in its predictions.
+
+---
+## SHAP Summary Plot
+
+The figure below shows how each feature influences the model's predictions across the test dataset.
+
+![SHAP Summary](screenshots/shap_summary.png)
+
+---
+
+## SHAP Feature Importance
+
+The mean absolute SHAP values highlight the overall importance of each feature.
+
+![SHAP Bar Plot](screenshots/shap_bar.png)
+
+---
+
+# 💻 Streamlit Web Application
+
+The trained model was deployed using **Streamlit** to create an interactive and user-friendly web application.
+
+### Application Features
+
+- Interactive medical dashboard
+- Three-hour patient history input
+- Automatic time-series feature engineering
+- Real-time Sepsis risk prediction
+- Probability-based risk estimation
+- Built-in Healthy Patient and High-Risk Patient demo buttons for quick testing
+- Low / Medium / High risk classification
+- Medical disclaimer
+- Clean and responsive user interface
+
+The application automatically performs the same feature engineering pipeline used during model training before generating predictions.
+
+---
+
