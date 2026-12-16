@@ -456,3 +456,50 @@ def build_patient_dataframe(
             **{k: [float(v) for v in vital_inputs[k]] for k in VITAL_ORDER},
         }
     )
+
+
+def validate_inputs(
+    age: Any,
+    iculos: Any,
+    vital_inputs: dict[str, list[Any]],
+) -> tuple[list[str], list[str]]:
+    """
+    Validate user inputs.
+
+    Returns (blocking_errors, clinical_warnings).
+    Blocking errors prevent running prediction; clinical warnings advise without altering model inputs.
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if age is None or not (18 <= float(age) <= 100):
+        errors.append("Age must be between 18 and 100 years.")
+    if iculos is None or not (1 <= float(iculos) <= 200):
+        errors.append("ICU stay must be between 1 and 200 hours.")
+
+    for key in VITAL_ORDER:
+        name, unit, mn, mx, *_ = VITALS_META[key]
+        vals = vital_inputs.get(key, [])
+        if len(vals) != 3 or any(v is None or (isinstance(v, float) and math.isnan(v)) for v in vals):
+            errors.append(f"{name} requires numeric readings for all three hours.")
+            continue
+        if any(float(v) < mn or float(v) > mx for v in vals):
+            errors.append(f"{name} readings must fall between {mn:g} and {mx:g} {unit}.")
+
+    if not errors:
+        for idx, hour in enumerate(HOUR_LABELS):
+            sbp = float(vital_inputs["SBP"][idx])
+            map_val = float(vital_inputs["MAP"][idx])
+            dbp = float(vital_inputs["DBP"][idx])
+            if sbp <= dbp:
+                warnings.append(
+                    f"At {hour}, Systolic BP ({sbp:.0f} mmHg) is not greater than Diastolic BP ({dbp:.0f} mmHg)."
+                )
+                break
+            if map_val < dbp or map_val > sbp:
+                warnings.append(
+                    f"At {hour}, MAP ({map_val:.0f} mmHg) falls outside DBP–SBP ({dbp:.0f}–{sbp:.0f} mmHg)."
+                )
+                break
+
+    return errors, warnings
