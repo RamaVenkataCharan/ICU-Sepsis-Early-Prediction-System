@@ -118,3 +118,110 @@ The preprocessing pipeline included:
 Using a patient-wise split is important because multiple hourly records belong to the same patient. Without it, information from one patient could appear in both training and testing sets, leading to overly optimistic evaluation results.
 
 ---
+
+# ⚙ Feature Engineering
+
+A major objective of this project was to capture how a patient's condition changes over time instead of relying only on a single observation.
+
+A total of **53 features** were used by the final model.
+
+## Original Clinical Features
+
+- Heart Rate (HR)
+- Oxygen Saturation (O2Sat)
+- Temperature
+- Systolic Blood Pressure (SBP)
+- Mean Arterial Pressure (MAP)
+- Diastolic Blood Pressure (DBP)
+- Respiratory Rate (Resp)
+- Age
+- ICU Length of Stay (ICULOS)
+
+---
+
+## Engineered Time-Series Features
+
+For every vital sign, the following temporal features were created.
+
+### Rolling Mean
+
+Calculates the average of the previous three hourly readings.
+
+Purpose:
+
+- Smooths noisy measurements
+- Captures short-term patient trends
+
+---
+
+### Rolling Standard Deviation
+
+Measures how much a patient's readings fluctuate during the previous three hours.
+
+Purpose:
+
+- Detects instability
+- High variation may indicate clinical deterioration
+
+---
+
+### Rolling Maximum
+
+Stores the highest value observed during the previous three hours.
+
+Purpose:
+
+- Captures temporary spikes in vital signs
+
+---
+
+### Rolling Minimum
+
+Stores the lowest value observed during the previous three hours.
+
+Purpose:
+
+- Captures sudden drops in patient condition
+
+---
+
+### Change Features
+
+Difference between the current reading and the previous hour.
+
+Purpose:
+
+- Measures how rapidly the patient's condition is changing
+
+---
+
+### Lag Features
+
+Stores the previous hour's measurement.
+
+Purpose:
+
+- Allows the model to compare current values with recent history
+
+---
+
+### Clinical Features
+
+Two medically meaningful features were also engineered.
+
+**Pulse Pressure**
+
+Pulse Pressure = SBP − DBP
+
+Measures the difference between systolic and diastolic blood pressure.
+
+---
+
+**Shock Index**
+
+Shock Index = Heart Rate / SBP
+
+A clinically important indicator often associated with circulatory instability and increased risk of sepsis.
+
+---
+
