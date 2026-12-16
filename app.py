@@ -43,3 +43,29 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+
+# ============================================================
+# State Helpers & Callbacks
+# ============================================================
+
+def _clamp_vital(key: str, val: float) -> float:
+    _, _, mn, mx, _, _, _ = VITALS_META[key]
+    return float(max(mn, min(mx, float(val))))
+
+
+def _apply_preset_values(preset: dict) -> None:
+    st.session_state["age_val"] = int(max(18, min(100, int(preset["age"]))))
+    st.session_state["iculos_val"] = int(max(1, min(200, int(preset["iculos"]))))
+    for key in VITAL_ORDER:
+        for idx, suffix in enumerate(HOUR_SUFFIXES):
+            st.session_state[f"{key}{suffix}"] = _clamp_vital(key, preset[key][idx])
+
+
+def _apply_default_values() -> None:
+    st.session_state["age_val"] = DEFAULT_AGE
+    st.session_state["iculos_val"] = DEFAULT_ICULOS
+    for key in VITAL_ORDER:
+        default_val = VITALS_META[key][4]
+        for suffix in HOUR_SUFFIXES:
+            st.session_state[f"{key}{suffix}"] = float(default_val)
+
