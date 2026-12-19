@@ -610,7 +610,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 
 /* Hide Streamlit chrome & wide sidebar */
 #MainMenu, footer, [data-testid="stSidebar"], [data-testid="collapsedControl"],
-[data-testid="stSidebarCollapsedControl"], [data-testid="stHeader"] {{
+[data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"],
+[data-testid="stHeader"] {{
     display: none !important;
 }}
 
@@ -657,7 +658,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     margin-bottom: 10px !important;
 }}
 
-/* Buttons */
+/* Buttons (Streamlit 1.68 uses stBaseButton-* testids) */
 .stButton > button {{
     font-family: 'Inter', sans-serif !important;
     font-size: 15px !important;
@@ -667,35 +668,50 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     transition: border-color 140ms ease, background-color 140ms ease, transform 100ms ease !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-primary"],
 .stButton > button[kind="primary"] {{
     background-color: {t.accent} !important;
     color: {t.accent_contrast} !important;
     border: 1px solid {t.accent} !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-primary"] p,
+.stButton > button[data-testid="stBaseButton-primary"] span,
 .stButton > button[kind="primary"] p,
 .stButton > button[kind="primary"] span {{
     color: {t.accent_contrast} !important;
     font-weight: 700 !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-secondary"],
 .stButton > button[kind="secondary"] {{
     background-color: {t.surface_alt} !important;
     color: {t.text} !important;
     border: 1px solid {t.border} !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-secondary"] p,
+.stButton > button[data-testid="stBaseButton-secondary"] span,
 .stButton > button[kind="secondary"] p,
 .stButton > button[kind="secondary"] span {{
     color: {t.text} !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-tertiary"],
 .stButton > button[kind="tertiary"] {{
     background-color: transparent !important;
     color: {t.text_muted} !important;
     border: 1px solid transparent !important;
 }}
 
+.stButton > button[data-testid="stBaseButton-tertiary"] p,
+.stButton > button[data-testid="stBaseButton-tertiary"] span,
+.stButton > button[kind="tertiary"] p,
+.stButton > button[kind="tertiary"] span {{
+    color: {t.text_muted} !important;
+}}
+
+.stButton > button[data-testid="stBaseButton-tertiary"]:hover,
 .stButton > button[kind="tertiary"]:hover {{
     background-color: {t.surface_alt} !important;
     color: {t.text} !important;
@@ -712,6 +728,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 .stApp select:focus-visible,
 .stApp a:focus-visible,
 .stApp [tabindex]:focus-visible,
+.stApp [data-testid="stSelectbox"] *:focus-visible,
 .stApp [data-baseweb="select"] *:focus-visible {{
     outline: 2.5px solid {t.accent} !important;
     outline-offset: 2px !important;
@@ -719,6 +736,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 }}
 
 [data-testid="stNumberInputContainer"]:focus-within,
+[data-testid="stSelectbox"] [role="combobox"]:focus-within,
 [data-baseweb="select"] > div:focus-within {{
     border-color: {t.accent} !important;
     box-shadow: 0 0 0 3px {t.focus_ring} !important;
@@ -752,6 +770,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: {t.accent_soft} !important;
 }}
 
+[data-testid="stSelectbox"] > div > div,
 [data-baseweb="select"] > div {{
     background-color: {t.surface_alt} !important;
     border: 1px solid {t.border} !important;
@@ -760,12 +779,16 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     min-height: 42px !important;
 }}
 
+[data-testid="stSelectbox"] span,
+[data-testid="stSelectbox"] input,
+[data-testid="stSelectbox"] svg,
 [data-baseweb="select"] span,
 [data-baseweb="select"] svg {{
     color: {t.text} !important;
     fill: {t.text} !important;
 }}
 
+[data-testid="stSelectboxVirtualDropdown"],
 [data-baseweb="popover"],
 [data-baseweb="menu"],
 [role="listbox"] {{
@@ -775,6 +798,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     color: {t.text} !important;
 }}
 
+[data-testid="stSelectboxVirtualDropdown"] [role="option"],
 [role="option"] {{
     color: {t.text} !important;
     background-color: {t.card} !important;
@@ -782,10 +806,15 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     font-size: 15px !important;
 }}
 
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
 [role="option"]:hover,
 [role="option"][aria-selected="true"] {{
     background-color: {t.accent_soft} !important;
     color: {t.accent} !important;
+}}
+
+[data-testid="stAlertContainer"] {{
+    border-radius: 12px !important;
 }}
 
 /* Vital signs table rows & Teal/Mint highlight on "Now" column */
