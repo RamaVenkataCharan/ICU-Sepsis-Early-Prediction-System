@@ -214,8 +214,30 @@ class TestSepsisLensApp(unittest.TestCase):
             css = build_theme_css(tokens)
             self.assertIn(tokens.bg, css)
             self.assertIn(tokens.accent, css)
+            self.assertIn("stBaseButton-primary", css)
+            self.assertIn("stSelectbox", css)
+            self.assertIn("stExpandSidebarButton", css)
             gauge = build_risk_gauge_html(tokens, "unavailable")
             self.assertIn("Prediction unavailable", gauge)
+
+    def test_state_persists_across_model_guide_navigation(self) -> None:
+        at = AppTest.from_file(APP_PATH).run()
+        at.selectbox(key="sample_selector").select(SAMPLE_OPTIONS[2]).run()
+        at.selectbox(key="trend_vital").select("Temp").run()
+        at.button(key="run_assessment_btn").click().run()
+        expected = at.session_state["last_result"]
+        self.assertIsNotNone(expected)
+
+        # Switch to Model guide and back; inputs, trend dropdown, and score must persist
+        at.button(key="nav_guide_btn").click().run()
+        self.assertIn("Model Guide", _html_blocks(at))
+
+        at.button(key="back_to_assessment_btn").click().run()
+        self.assertEqual(at.session_state["age_val"], HIGH_RISK["age"])
+        self.assertEqual(at.session_state["sample_selector"], SAMPLE_OPTIONS[2])
+        self.assertEqual(at.session_state["trend_vital"], "Temp")
+        self.assertEqual(at.session_state["last_result"], expected)
+        self.assertFalse(at.session_state["score_invalidated"])
 
 
 if __name__ == "__main__":
