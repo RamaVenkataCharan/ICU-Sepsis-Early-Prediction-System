@@ -80,13 +80,39 @@ def _clear_prediction_state(mark_invalidated: bool = False) -> None:
     st.session_state["score_invalidated"] = bool(mark_invalidated and had_result)
 
 
+def _save_widget_state() -> None:
+    """Persist assessment widget values across page switches (e.g., Model guide)."""
+    if "age_val" in st.session_state:
+        st.session_state["_saved_age"] = st.session_state["age_val"]
+    if "iculos_val" in st.session_state:
+        st.session_state["_saved_iculos"] = st.session_state["iculos_val"]
+    if "sample_selector" in st.session_state:
+        st.session_state["_saved_sample_selector"] = st.session_state["sample_selector"]
+    if "trend_vital" in st.session_state:
+        st.session_state["_saved_trend_vital"] = st.session_state["trend_vital"]
+    saved_vitals = st.session_state.get("_saved_vitals", {})
+    for key in VITAL_ORDER:
+        for suffix in HOUR_SUFFIXES:
+            skey = f"{key}{suffix}"
+            if skey in st.session_state:
+                saved_vitals[skey] = st.session_state[skey]
+    st.session_state["_saved_vitals"] = saved_vitals
+
+
 def init_session_state() -> None:
     defaults = {
         "theme": "dark",
         "active_page": "assessment",
         "demo_preset": None,
-        "sample_selector": SAMPLE_OPTIONS[0],
-        "trend_vital": VITAL_ORDER[0],
+        "_saved_sample_selector": SAMPLE_OPTIONS[0],
+        "_saved_trend_vital": VITAL_ORDER[0],
+        "_saved_age": DEFAULT_AGE,
+        "_saved_iculos": DEFAULT_ICULOS,
+        "_saved_vitals": {
+            f"{key}{suffix}": float(VITALS_META[key][4])
+            for key in VITAL_ORDER
+            for suffix in HOUR_SUFFIXES
+        },
         "last_result": None,
         "last_result_preset": None,
         "last_assessed_inputs": None,
@@ -98,17 +124,22 @@ def init_session_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
+    if "sample_selector" not in st.session_state:
+        st.session_state["sample_selector"] = st.session_state["_saved_sample_selector"]
+    if "trend_vital" not in st.session_state:
+        st.session_state["trend_vital"] = st.session_state["_saved_trend_vital"]
     if "age_val" not in st.session_state:
-        st.session_state["age_val"] = DEFAULT_AGE
+        st.session_state["age_val"] = st.session_state["_saved_age"]
     if "iculos_val" not in st.session_state:
-        st.session_state["iculos_val"] = DEFAULT_ICULOS
+        st.session_state["iculos_val"] = st.session_state["_saved_iculos"]
 
+    saved_vitals = st.session_state["_saved_vitals"]
     for key in VITAL_ORDER:
         default_val = VITALS_META[key][4]
         for suffix in HOUR_SUFFIXES:
             skey = f"{key}{suffix}"
             if skey not in st.session_state:
-                st.session_state[skey] = float(default_val)
+                st.session_state[skey] = float(saved_vitals.get(skey, default_val))
 
 
 def on_nav_assessment() -> None:
@@ -116,6 +147,7 @@ def on_nav_assessment() -> None:
 
 
 def on_nav_guide() -> None:
+    _save_widget_state()
     st.session_state["active_page"] = "model_guide"
 
 
@@ -129,10 +161,12 @@ def on_toggle_demo_mode() -> None:
         st.session_state["demo_preset"] = None
         st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
         _apply_default_values()
+    _save_widget_state()
     _clear_prediction_state(mark_invalidated=True)
 
 
 def on_toggle_theme() -> None:
+    _save_widget_state()
     st.session_state["theme"] = "light" if st.session_state.get("theme") == "dark" else "dark"
 
 
@@ -147,6 +181,7 @@ def on_sample_select() -> None:
     else:
         st.session_state["demo_preset"] = None
         _apply_default_values()
+    _save_widget_state()
     _clear_prediction_state(mark_invalidated=True)
 
 
@@ -154,12 +189,14 @@ def on_reset() -> None:
     st.session_state["demo_preset"] = None
     st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
     _apply_default_values()
+    _save_widget_state()
     _clear_prediction_state(mark_invalidated=False)
 
 
 def on_input_change() -> None:
     st.session_state["demo_preset"] = None
     st.session_state["sample_selector"] = SAMPLE_OPTIONS[0]
+    _save_widget_state()
     _clear_prediction_state(mark_invalidated=True)
 
 
