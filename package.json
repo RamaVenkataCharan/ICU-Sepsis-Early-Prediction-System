@@ -1,0 +1,16 @@
+{
+  "name": "sepsislens-3d-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:glb": "node assets_src/build_anatomy_glb.mjs",
+    "build:bundle": "esbuild assets_src/dashboard.mjs --bundle --format=esm --loader:.glb=binary --minify --outfile=assets/sepsislens_3d.bundle.js",
+    "build": "npm run build:glb && npm run build:bundle",
+    "test:ui": "node --test tests/test_dashboard.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.174.0"
+  }
+}
