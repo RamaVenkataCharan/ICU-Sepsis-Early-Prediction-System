@@ -3,8 +3,6 @@ feature_engineering.py
 
 Contains all feature engineering functions used for
 Sepsis Early Risk Prediction.
-
-Author: Mukundan D
 """
 
 import pandas as pd

@@ -8,10 +8,11 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Virtual environments
+# Virtual environments & Node build deps
 venv/
 .venv/
 .env
+node_modules/
 
 # VS Code
 .vscode/
