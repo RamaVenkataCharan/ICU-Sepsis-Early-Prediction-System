@@ -1,219 +1,138 @@
-# SepsisLens: Early Sepsis Risk Prediction
+<div align="center">
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/) 
-[![Streamlit](https://img.shields.io/badge/Streamlit-Application-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![XGBoost](https://img.shields.io/badge/Model-XGBoost-189AB4)](https://xgboost.readthedocs.io/)
+# SepsisLens — Early Sepsis Risk Prediction System
+
+**Interactive 3D cardiopulmonary visualization (Three.js + GLTFLoader + OrbitControls), synchronized 3-hour ICU vital-signs matrix, and recall-optimized XGBoost model archive.**
+
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.68%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Three.js](https://img.shields.io/badge/3D-Three.js_GLB-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![Tests](https://img.shields.io/badge/Tests-5_JS_%2B_2_Python_Passing-2EA043)](#running-tests)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**SepsisLens** is an end-to-end machine learning system that estimates sepsis risk from three consecutive hours of ICU vital-sign data. It combines time-series feature engineering, gradient-boosted classification, model explainability, and an interactive Streamlit interface.
+[Overview](#overview) · [UI & UX Highlights](#ui--ux-highlights) · [3D Interactive Anatomy](#3d-interactive-anatomy) · [Architecture](#architecture--pipeline) · [Evaluation](#model-performance) · [Quickstart](#getting-started)
 
-> **Educational and research use only.** This application does not provide medical diagnosis or treatment recommendations and must not replace clinical judgment.
+</div>
 
----
-
-## Table of Contents
-
-- [Why SepsisLens](#why-sepsislens)
-- [Application Preview](#application-preview)
-- [System Overview](#system-overview)
-- [Model and Data Pipeline](#model-and-data-pipeline)
-- [Model Performance](#model-performance)
-- [Feature Set](#feature-set)
-- [Technology Stack](#technology-stack)
-- [Repository Structure](#repository-structure)
-- [Getting Started](#getting-started)
-- [Running the Application](#running-the-application)
-- [Running Tests](#running-tests)
-- [Dataset Setup](#dataset-setup)
-- [Explainability](#explainability)
-- [Limitations and Future Work](#limitations-and-future-work)
-- [Author and Acknowledgements](#author-and-acknowledgements)
-- [License](#license)
+> [!CAUTION]
+> **Educational and Research Use Only:** SepsisLens is a machine learning research demonstration built on historical ICU data (PhysioNet 2019). It is **not** a certified medical device, does not provide clinical diagnosis or treatment recommendations, and must never replace qualified clinical judgment.
 
 ---
 
-## Why SepsisLens
+## Overview
 
-Sepsis can progress rapidly in intensive care settings, and delayed recognition is associated with increased morbidity and mortality. This project focuses on recognizing changes in a patient's vital signs across time rather than treating each hour as an independent observation.
+Sepsis progresses rapidly in intensive care units, where delayed recognition increases risk of organ dysfunction and mortality. Rather than scoring isolated vital-sign snapshots, **SepsisLens** models short-term physiological trajectories across **three consecutive hourly readings** (`2 h ago`, `1 h ago`, `Now`) to surface early warning signals before overt deterioration.
 
-The system provides:
-
-- **53 model features**, including current values and derived temporal signals
-- **Patient-level validation**, preventing records from the same patient entering both training and test sets
-- **Recall-focused model selection** for a highly imbalanced clinical classification task
-- **Probability and risk-level outputs** for Low, Medium, and High risk categories
-- **SHAP-based explainability** for global and local model interpretation
-- **A tested Streamlit interface** with healthy and high-risk demonstration presets
+- **53 engineered clinical & temporal features** computed live from 7 vital signs plus patient age and ICU length of stay (`ICULOS`)
+- **Patient-wise validation** (`GroupShuffleSplit`) ensuring zero patient overlap between training and holdout evaluation sets
+- **Recall-first XGBoost classifier** tuned with `RandomizedSearchCV` to capture nearly 90% of positive sepsis observations in imbalanced ICU data
+- **Transparent probability & risk stratification** (`< 45%` Low, `45%–69.9%` Medium, `≥ 70%` High) paired with **SHAP** interpretability
+- **Resilient SepsisLens Streamlit workspace** with dual themes, interactive trend charts, input-change score invalidation, and graceful model-unavailable fallback
 
 ---
 
-## Application Preview
+## UI & UX Highlights
 
-### Main Assessment Dashboard
+The dashboard (`app.py` mounting `assets/sepsislens_3d.bundle.js` via `st.components.v2.component`) implements the 3-column **SepsisLens** layout:
 
-![SepsisLens home page](screenshots/homepage.png)
-
-### Healthy Patient Example
-
-![Healthy patient prediction](screenshots/healthypatient.png)
-
-### High-Risk Patient Example
-
-![High-risk patient prediction](screenshots/riskpatient.png)
+| Capability | Design & Behavior |
+|---|---|
+| **Slim Top Header** | Pulse logo, **SepsisLens**, **Assessment**, **Model guide**, **Demo mode**, and **Light/Dark** toggle inside a `1600px` centered workspace. Next line: **Sepsis risk assessment**, sample selector, and separate form reset. |
+| **Dual Color System** | **Dark Mode** (`#07121D` background, `#101F2F` surfaces, `#091724` controls, `#F4F8FD` / `#B5C8D9` text, `#50E6CA` accent, coral heart/high-risk) and legible **Light Mode** (`#F3F7FB`, white surfaces, `#007B74` controls) while retaining a dark 3D stage for contrast. |
+| **3-Column Desktop Grid** | **Left (~39%):** `Patient details` (`Age` in years, `ICU stay` in hours) + `Vital signs` 7×3 matrix (`2 h ago`, `1 h ago`, lightly tinted `Now`, distinct selected-cell outline) + full-width `Run assessment` button. **Center (~33%):** `3D anatomy` WebGL stage, camera/motion controls, readout, and 3 native time-stop radios. **Right (~28%):** `Risk overview` semicircular gauge + summary modal (`ⓘ`) and `Vital trend` straight-line chart with clickable points and missing-value gaps. |
+| **Illustrative Scoring & Safety** | **High-risk sample** displays fixed **89.8%** (`High risk`, `Illustrative result`); **Low-risk sample** displays **37.8%** (`Low risk`, `Illustrative result`). Selecting time stops, changing metrics, or orbiting the 3D anatomy keeps sample scores intact. Any edit to a patient field or vital reading immediately clears the score/marker and shows **Prediction unavailable** and **Review readings**. |
+| **Responsive & Accessible** | 3 columns at `1600px` and `1366px`, full-width matrix above center/right cards on tablets (`768px`), single-column with expandable viewer and `"Back to readings"` on narrow phones (`390px`), `tabular-nums`, keyboard navigation, focus restoration, and illustrated SVG WebGL fallback. |
 
 ---
 
-## System Overview
+## 3D Interactive Anatomy
 
-```text
-Three hourly patient observations
-        |
-        v
-Streamlit input and validation
-        |
-        v
-Time-series feature engineering
-  - Lag
-  - Change
-  - Rolling mean
-  - Rolling standard deviation
-  - Rolling minimum
-  - Rolling maximum
-  - Pulse pressure
-  - Shock index
-        |
-        v
-XGBoost probability prediction
-        |
-        v
-Risk classification and dashboard result
+- **Bundled Local GLB + Three.js (`assets/cardiopulmonary_stylized.glb`):** Procedurally modeled original stylized geometry (`MIT License`, see [`assets/ASSET_CREDITS.md`](assets/ASSET_CREDITS.md)) loaded offline with `GLTFLoader` and `OrbitControls`—zero external CDN or remote model links.
+- **Materials & Lighting:** Translucent ice-blue lungs with visible branching bronchi inside, trachea with cartilage rings, dimensional coral-red heart angled slightly viewer-right with modeled vessels (`AorticArch`, `PulmonaryTrunk`, `VenaCava`) attached during motion, restrained key/fill/rim lights, soft shadow, and faint elliptical base.
+- **Raycasting & Bidirectional Sync:** Clicking the heart selects `Heart rate`, clicking a lung selects `Resp. rate`, and clicking major vessels selects `MAP` (click-vs-drag distinguished; all selections also available via inputs, dropdown, or organ pills).
+- **Physiological Motion & Accessibility:** Subtle heartbeat (`60 / HR` s/cycle) and breathing (`60 / Resp` s/cycle) pause automatically on missing/invalid inputs, manual pause, or `prefers-reduced-motion`; `SpO₂` outlines the lungs, `SBP/MAP/DBP` emphasize the vessels, and `Temperature` presents a neutral overview without fever heatmaps.
+- **Performance:** Form and chart render first; 3D asset lazy-loads cleanly; `ResizeObserver` keeps the model framed; `IntersectionObserver` and `visibilitychange` pause offscreen/hidden rendering; pixel ratio caps on mobile; idle rendering stops RAF; resources dispose on teardown.
+
+---
+
+## Architecture & Pipeline
+
+```mermaid
+flowchart LR
+    A["3-Hour Patient Input<br/>(Age, ICULOS, 7 Vitals × 3 hrs)"] --> B["Input Validation<br/>(Range & BP Consistency)"]
+    B --> C["Time-Series Feature Engineering<br/>(src/feature_engineering.py · 53 Features)"]
+    C --> D["Latest Hour Selection<br/>& Exact 53-Column Order"]
+    D --> E["Trained XGBoost Classifier<br/>(models/final_sepsis_model.pkl)"]
+    E --> F["Probability & Risk Tier<br/>(Low <45% · Med <70% · High ≥70%)"]
+    A --> G["Interactive Altair Trend Chart<br/>(Available Independently)"]
 ```
 
-The application loads the serialized model from `models/final_sepsis_model.pkl`. It derives features for all three observations, keeps the latest hour for inference, and outputs:
+### Inference Contract (`src/predict.py`)
 
-- Predicted class: healthy or sepsis risk
-- Sepsis probability
-- Risk level:
-  - Low: `< 0.45`
-  - Medium: `0.45 <= probability < 0.70`
-  - High: `>= 0.70`
+`predict_sepsis(patient_df)` accepts a 3-row chronological `pandas.DataFrame` for one `Patient_ID`, generates temporal features across the 3-hour window, extracts the latest hour (`iloc[[-1]]`), orders all 53 columns deterministically, and returns:
 
-These thresholds are application-level presentation thresholds, not independently validated clinical decision thresholds.
+```python
+{
+    "prediction": 0 | 1,          # Binary class at model threshold 0.50
+    "probability": float,         # Predicted sepsis probability in [0.0, 1.0]
+    "risk_level": "Low" | "Medium" | "High",  # < 0.45 | [0.45, 0.70) | >= 0.70
+}
+```
 
 ---
 
-## Model and Data Pipeline
+## Feature Engineering (53 Features)
 
-### 1. Data Preparation
+The model transforms 9 base inputs into 53 ordered features across temporal dynamics and clinical hemodynamics:
 
-The project uses the [PhysioNet/Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/) dataset.
-
-Preprocessing includes:
-
-- Missing-value handling
-- Chronological ordering within each patient
-- Patient-wise train/test partitioning with `GroupShuffleSplit`
-- Time-series feature generation
-- Class-imbalance-aware model training
-
-The patient-level split is critical: records from one patient must not appear in both training and test partitions, as that would leak patient-specific information and inflate evaluation metrics.
-
-### 2. Feature Engineering
-
-For each supported vital sign, the pipeline calculates:
-
-- Previous-hour lag
-- Hour-to-hour change
-- Three-hour rolling mean
-- Three-hour rolling standard deviation
-- Three-hour rolling maximum
-- Three-hour rolling minimum
-
-It also calculates pulse pressure and the shock index:
-
-```text
-Pulse Pressure = SBP - DBP
-Shock Index    = Heart Rate / SBP
-```
-
-Missing values created by the first-hour lag or change calculations are filled with zero.
-
-### 3. Model Development
-
-The notebook workflow evaluates and compares:
-
-- Logistic Regression
-- Random Forest
-- XGBoost
-
-XGBoost was selected for the final implementation. Hyperparameters were optimized with `RandomizedSearchCV`, including tree count, depth, learning rate, child weight, gamma, subsampling, feature subsampling, and positive-class weighting.
-
-The experimentation workflow is organized into:
-
-1. `01_Data_Preprocessing.ipynb`
-2. `02_Model_Comparison.ipynb`
-3. `03_Model_Optimization.ipynb`
-4. `04_SHAP_Explainability.ipynb`
+| Feature Group | Source Columns / Formula | Count | Clinical Signal |
+|---|---|---:|---|
+| **Baseline Context** | `Age`, `ICULOS` | 2 | Patient age and ICU stay duration |
+| **Current Vitals** | `HR`, `O2Sat`, `Temp`, `SBP`, `MAP`, `DBP`, `Resp` | 7 | Instantaneous physiological state (`Now`) |
+| **Lag (`_Lag1`)** | `shift(1)` per patient | 7 | Prior-hour baseline (`1 h ago`) |
+| **Hourly Change (`_Change`)** | `diff()` per patient | 7 | Rate and direction of change |
+| **Rolling Mean (`_RollingMean_3`)** | 3-hour rolling mean (`min_periods=1`) | 7 | Smoothed short-term trajectory |
+| **Rolling Std (`_RollingStd_3`)** | 3-hour rolling std (`min_periods=2`) | 7 | Autonomic / hemodynamic variability |
+| **Rolling Max (`_RollingMax_3`)** | 3-hour rolling max (`min_periods=1`) | 7 | Acute spikes (e.g., fever, tachycardia) |
+| **Rolling Min (`_RollingMin_3`)** | 3-hour rolling min (`min_periods=1`) | 7 | Acute drops (e.g., hypotension, hypoxia) |
+| **Clinical Ratios** | `PulsePressure = SBP − DBP`, `ShockIndex = HR / SBP` | 2 | Arterial compliance and circulatory shock index |
+| **Total** | | **53** | |
 
 ---
 
 ## Model Performance
 
-The reported holdout metrics for the final tuned XGBoost model are:
+Evaluated on an unseen patient-wise holdout split (`310,997` hourly observations: `305,750` sepsis-negative, `5,247` sepsis-positive; `~1.69%` prevalence) in [`notebooks/03_Model_Optimization.ipynb`](notebooks/03_Model_Optimization.ipynb):
 
-| Metric | Holdout Result |
-|---|---:|
-| Accuracy | 42.46% |
-| Precision | 2.57% |
-| Recall | 89.65% |
-| F1 Score | 4.99% |
-| ROC-AUC | 0.7903 |
-| PR-AUC | 0.0976 |
+| Metric | Baseline XGBoost | Tuned XGBoost (`RandomizedSearchCV`) |
+|---|---:|---:|
+| **Accuracy** | 47.75% | 42.45% |
+| **Precision** | 2.73% | 2.57% |
+| **Recall** | 86.58% | **89.65%** |
+| **F1 Score** | 5.29% | 4.99% |
+| **ROC-AUC** | 0.7849 | **0.7902** |
+| **PR-AUC** | 0.0942 | **0.0968** |
 
-Accuracy is not the primary objective in this configuration. The test set is extremely imbalanced, so overall accuracy can be misleading. Recall is prioritized because a false negative—a patient with sepsis predicted as healthy—has greater potential clinical cost than a false positive.
+**Holdout Confusion Matrix (Tuned XGBoost):**
 
-### Interpretation
+| | Predicted Negative | Predicted Positive |
+|---|---:|---:|
+| **Actual Negative (`305,750`)** | 127,321 (TN) | 178,429 (FP) |
+| **Actual Positive (`5,247`)** | 543 (FN) | **4,704 (TP)** |
 
-- **ROC-AUC 0.7903:** the model separates positive and negative observations better than a random ordering.
-- **PR-AUC 0.0976:** a more informative metric for this low-prevalence dataset.
-- **Recall 89.65%:** the model identifies most of the positive cases in the reported holdout evaluation.
-- **Precision 2.57%:** false alarms remain frequent, reflecting the severe class imbalance and recall-focused operating point.
-
-With a reported sepsis prevalence of approximately 1.8%, a random classifier would have a PR-AUC near 0.018. The reported 0.0976 PR-AUC is roughly five times that baseline, but it remains unsuitable for unsupervised clinical use.
-
----
-
-## Feature Set
-
-The inference pipeline uses 53 features:
-
-| Category | Features | Count |
-|---|---|---:|
-| Current patient attributes | Age, ICULOS | 2 |
-| Current vital signs | HR, O2Sat, Temp, SBP, MAP, DBP, Resp | 7 |
-| Lag features | One previous-hour value for each vital | 7 |
-| Change features | One-hour difference for each vital | 7 |
-| Rolling means | Three-hour mean for each vital | 7 |
-| Rolling standard deviations | Three-hour variability for each vital | 7 |
-| Rolling maximums | Three-hour maximum for each vital | 7 |
-| Rolling minimums | Three-hour minimum for each vital | 7 |
-| Clinical features | Pulse Pressure, Shock Index | 2 |
-| **Total** | | **53** |
+> **Why is accuracy 42.45% while recall is 89.65%?**  
+> Because sepsis prevalence is ~1.69%, `scale_pos_weight` optimization intentionally shifts the decision boundary toward sensitivity so fewer true sepsis cases (`543 FN` vs `4,704 TP`) are missed, at the cost of higher false alarms (`2.57%` precision). Similarly, `0.0968` PR-AUC represents roughly **5.7×** the `~0.0169` random baseline, illustrating both meaningful ranking signal and the necessity of prospective clinical validation.
 
 ---
 
-## Technology Stack
+## Explainability (SHAP)
 
-| Area | Technology |
-|---|---|
-| Language | Python |
-| Application | Streamlit |
-| Data processing | Pandas, NumPy |
-| Machine learning | Scikit-learn, XGBoost |
-| Explainability | SHAP |
-| Model serialization | Joblib |
-| Visualization | Matplotlib, Altair |
-| Testing | Python `unittest`, Streamlit AppTest |
+Global SHAP analysis (`notebooks/04_SHAP_Explainability.ipynb`) highlights the strongest feature contributions—including peak temperature (`Temp_RollingMax_3`), minimum arterial perfusion (`MAP_RollingMin_3`), `ShockIndex`, and respiratory trends (`Resp_RollingMean_3`).
+
+<p align="center">
+  <img src="screenshots/shap_summary.png" alt="SHAP Summary Beeswarm Plot" width="49%" />
+  <img src="screenshots/shap_bar.png" alt="SHAP Mean Absolute Feature Importance" width="49%" />
+</p>
 
 ---
 
@@ -221,172 +140,111 @@ The inference pipeline uses 53 features:
 
 ```text
 ICU-Sepsis-Early-Prediction-System/
-├── app.py                         # Streamlit application entry point
-├── requirements.txt               # Runtime dependencies
+├── app.py                              # Streamlit host mounting the SepsisLens 3D v2 component
+├── package.json                        # Node build/test scripts (Three.js + esbuild)
+├── requirements.txt                    # Python dependencies
+├── LICENSE                             # Apache 2.0 License
+├── assets/
+│   ├── ASSET_CREDITS.md                # 3D mesh origin, MIT license & fidelity note
+│   ├── cardiopulmonary_stylized.glb    # Bundled multi-part 3D heart/lungs/vessels GLB
+│   └── sepsislens_3d.bundle.js         # Bundled Three.js + dashboard frontend
+├── assets_src/
+│   ├── anatomy3d.mjs                   # Three.js GLTFLoader, OrbitControls, raycasting & SVG fallback
+│   ├── build_anatomy_glb.mjs           # Procedural GLB generator (GLTFExporter)
+│   ├── charts.mjs                      # Semicircular risk gauge & 3-point gap-aware SVG chart
+│   ├── dashboard.css                   # Responsive 39/33/28 layout, dark/light tokens & accessibility
+│   ├── dashboard.mjs                   # Single-state DOM & Three.js controller
+│   └── state.mjs                       # Sample presets, validation & selection sync engine
 ├── models/
-│   └── final_sepsis_model.pkl     # Serialized tuned XGBoost model
-├── notebooks/
-│   ├── 01_Data_Preprocessing.ipynb
-│   ├── 02_Model_Comparison.ipynb
-│   ├── 03_Model_Optimization.ipynb
-│   └── 04_SHAP_Explainability.ipynb
+│   └── final_sepsis_model.pkl          # Archived tuned XGBoost model
+├── notebooks/                          # Data prep, model comparison, optimization & SHAP
+├── screenshots/                        # SHAP explainability figures
 ├── src/
-│   ├── feature_engineering.py     # Temporal and clinical feature pipeline
-│   ├── predict.py                 # Model loading and inference
-│   ├── evaluate.py                # Classification metrics
-│   └── ui.py                      # UI components, themes, and validation
-├── screenshots/                   # Application and SHAP screenshots
+│   ├── evaluate.py                     # Classification evaluation helpers
+│   ├── feature_engineering.py          # 53-feature temporal & clinical pipeline
+│   └── predict.py                      # Archived ML inference helper
 └── tests/
-    └── test_app.py                # Streamlit UI and prediction tests
+    ├── test_app.py                     # Streamlit AppTest & local asset checks
+    └── test_dashboard.mjs              # JS state, sync, chart gap & GLB verification tests
 ```
 
 ---
 
 ## Getting Started
 
-### Prerequisites
-
-- Python 3.9 or newer
-- `pip`
-- Optional: virtual environment support
-
-### Installation
+### 1. Clone & Set Up Environment
 
 ```bash
 git clone https://github.com/RamaVenkataCharan/ICU-Sepsis-Early-Prediction-System.git
 cd ICU-Sepsis-Early-Prediction-System
 
 python -m venv .venv
-source .venv/bin/activate
+```
 
+**Windows (PowerShell):**
+```powershell
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-On Windows:
-
-```powershell
-.venv\Scripts\activate
+**macOS / Linux:**
+```bash
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
----
+### 2. Build Frontend Assets (Optional — Pre-built in `assets/`)
 
-## Running the Application
+```bash
+npm install
+npm run build
+```
 
-Start the Streamlit interface from the repository root:
+### 3. Run the Application
 
 ```bash
 streamlit run app.py
 ```
 
-Open the local URL shown in the terminal, usually `http://localhost:8501`.
+Open `http://localhost:8501` in your browser. It launches directly with the **High-risk sample** (`Heart rate`, `Now`: `124 bpm`, illustrative score `89.8%`).
 
-To use the dashboard:
-
-1. Enter the patient's age and ICU length of stay.
-2. Provide three consecutive hourly readings for HR, O2Sat, temperature, SBP, MAP, DBP, and respiratory rate.
-3. Select **Run assessment**.
-4. Review the probability, risk level, feature trends, and model information.
-
-The **Healthy patient** and **High-risk patient** presets provide demonstration inputs.
-
----
-
-## Running Tests
-
-Run the automated test suite from the repository root:
+### 4. Running Tests
 
 ```bash
+npm run test:ui
 python -m unittest discover -s tests -v
 ```
 
-The tests cover application rendering, navigation, dark/light themes, input presets, trend charts, validation behavior, model fallback handling, and prediction equivalence.
+- `tests/test_dashboard.mjs` (**5 tests**): verifies High-risk sample (`124 / 110 / 98 bpm`, `89.8%` fixed across time stops), `SpO₂` (`91%`) & `Resp. rate` (`28 /min`) selection, score invalidation on edit (`100 bpm` -> `Prediction unavailable` / `Review readings`), empty-cell em-dash & chart gaps, form reset vs camera reset, Low-risk sample (`37.8%`), blank form, validation, `60 / reading` cycle math, `prefers-reduced-motion`, and local `.glb` binary integrity.
+- `tests/test_app.py` (**2 tests**): verifies `app.py` mounts the `sepsislens_3d_dashboard` v2 component cleanly in `AppTest`, local `.glb`/bundle files exist, and existing `src/predict.py` & `src/feature_engineering.py` modules remain intact.
 
 ---
 
-## Dataset Setup
+## Dataset Setup (For Notebooks)
 
-The raw PhysioNet dataset is not bundled in this repository.
+The pre-trained model (`models/final_sepsis_model.pkl`) is included so the web dashboard runs immediately. To re-run the training notebooks:
 
-1. Download the [PhysioNet Challenge 2019 dataset](https://physionet.org/content/challenge-2019/).
-2. Accept the dataset terms and follow PhysioNet's access instructions.
-3. Create the local data directories:
+1. Download the [PhysioNet/Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/) dataset and accept PhysioNet's terms.
+2. Place the raw CSV inside `data/raw/Dataset.csv`.
+3. Run `notebooks/01_Data_Preprocessing.ipynb` through `04_SHAP_Explainability.ipynb` sequentially.
 
-```text
-data/
-├── raw/
-└── processed/
-```
-
-4. Place the challenge files in `data/raw/`.
-5. Run `notebooks/01_Data_Preprocessing.ipynb` to reproduce the data preparation workflow.
-
-Do not commit raw patient data or other protected health information unless it is explicitly approved for redistribution and compliant with applicable privacy requirements.
+*(Never commit raw clinical data or protected health information to version control.)*
 
 ---
 
-## Explainability
+## Limitations & Roadmap
 
-### SHAP Summary
-
-The SHAP summary plot shows the direction and magnitude of feature effects across the test population.
-
-![SHAP summary plot](screenshots/shap_summary.png)
-
-### SHAP Feature Importance
-
-The SHAP bar plot ranks features by mean absolute contribution.
-
-![SHAP feature importance](screenshots/shap_bar.png)
-
-SHAP is used here to improve model transparency and support diagnosis of model behavior. It does not establish causality or replace clinical interpretation.
+- **Current Limitations:** Retrospective dataset evaluation only; first-hour missing history (`Lag1`/`Change`) is zero-filled without an explicit missingness indicator; low positive predictive value (`2.57%`) at the high-recall threshold; no probability calibration or confidence intervals; UI risk bands (`45%`, `70%`) are presentation tiers rather than clinically validated cutoffs.
+- **Planned Enhancements:** Probability calibration (isotonic/Platt scaling), explicit `is_first_hour` indicator, sequence-native architectures (LSTM / Temporal Fusion Transformer), live per-patient SHAP waterfall explanations inside the dashboard, and REST API + model card packaging.
 
 ---
 
-## Limitations and Future Work
+## Author & Acknowledgements
 
-### Current Limitations
+- **Maintainer:** [Rama Venkata Charan](https://github.com/RamaVenkataCharan)
 
-- The model was evaluated on historical data and has not been validated prospectively in a real clinical workflow.
-- The operating point produces high recall but many false positives.
-- Accuracy and prevalence-dependent metrics must not be interpreted without the underlying class distribution.
-- Initial hourly observations have no prior history; lag and change values are initialized with zero.
-- The three-hour demo window may not represent a complete ICU patient timeline.
-- The UI thresholds are risk presentation categories, not approved clinical thresholds.
-- The application does not provide calibration reporting or confidence intervals.
-- The model cannot infer clinical information that is not present in its feature set.
+Thanks to the **PhysioNet Challenge 2019** organizers, **XGBoost**, **SHAP**, **Altair**, and **Streamlit** open-source communities.
 
-### Recommended Improvements
-
-- Add external, temporal, and prospective validation
-- Calibrate probabilities and validate operating thresholds
-- Report confusion matrix, sensitivity, specificity, and confidence intervals
-- Introduce an explicit missing-history indicator
-- Evaluate LSTM, Temporal Fusion Transformer, or other sequence-native models
-- Add per-patient monitoring and real-time longitudinal updates
-- Generate a model card and data sheet
-- Add API deployment, authentication, and audit logging
-- Integrate with secure EHR systems only after formal clinical and regulatory review
-
----
-
-## Author and Acknowledgements
-
-**Repository owner:** [Rama Venkata Charan](https://github.com/RamaVenkataCharan)
-
-The source modules identify Mukundan D as an author of the original implementation.
-
-Special thanks to:
-
-- The [PhysioNet 2019 Challenge](https://physionet.org/content/challenge-2019/) organizers and data contributors
-- The XGBoost development community
-- The SHAP maintainers
-- The Streamlit and open-source Python communities
-
----
-
-## License
-
-This project is distributed under the [Apache License 2.0](LICENSE).
-
-This repository is for education and research. Use in clinical, diagnostic, or regulatory contexts requires independent validation, appropriate governance, and qualified medical oversight.
+Distributed under the [Apache License 2.0](LICENSE).
