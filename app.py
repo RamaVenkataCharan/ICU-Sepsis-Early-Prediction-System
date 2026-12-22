@@ -2,9 +2,7 @@
 app.py
 
 Streamlit host entrypoint for the SepsisLens Interactive 3D Dashboard.
-Mounts the bundled Three.js + GLTFLoader + OrbitControls vanilla-JS
-frontend via st.components.v2.component with full style isolation and
-zero-rebuild bidirectional state synchronization.
+Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
 """
 
 from __future__ import annotations

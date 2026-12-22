@@ -1,6 +1,7 @@
 # 3D Asset & Library Credits
 
 ## Bundled 3D Model (`assets/cardiopulmonary_stylized.glb`)
+- **Author:** Mekala Rama Venkata Charan ([@RamaVenkataCharan](https://github.com/RamaVenkataCharan))
 - **Origin:** Original stylized cardiopulmonary mesh procedurally sculpted in-repo via [`assets_src/build_anatomy_glb.mjs`](../assets_src/build_anatomy_glb.mjs) using Three.js geometry primitives (`SphereGeometry`, `TubeGeometry`, `TorusGeometry`).
 - **License:** MIT License (same as Three.js & project tooling).
 - **Named Hierarchy:**

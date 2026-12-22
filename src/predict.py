@@ -3,6 +3,7 @@ predict.py
 
 Loads the trained XGBoost model and predicts
 the risk of Sepsis for a patient.
+Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
 """
 
 import joblib

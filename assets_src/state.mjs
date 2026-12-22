@@ -1,6 +1,7 @@
 /**
  * state.mjs
  *
+ * Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
  * Single-source-of-truth state manager, sample presets, validation,
  * selection synchronization, and anatomy cue mapping for SepsisLens 3D.
  */

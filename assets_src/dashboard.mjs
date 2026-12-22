@@ -1,6 +1,7 @@
 /**
  * dashboard.mjs
  *
+ * Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
  * Interactive SepsisLens 3D Dashboard mounted via Streamlit components.v2.
  * Synchronizes the 39% patient/vitals matrix, 33% Three.js cardiopulmonary viewer,
  * and 28% semicircular risk gauge + vital trend chart through one shared state.

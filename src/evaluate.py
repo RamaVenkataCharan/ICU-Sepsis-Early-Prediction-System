@@ -3,6 +3,7 @@ evaluate.py
 
 Contains evaluation utilities for
 classification models.
+Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
 """
 
 from sklearn.metrics import (

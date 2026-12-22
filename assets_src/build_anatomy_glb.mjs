@@ -1,6 +1,7 @@
 /**
  * build_anatomy_glb.mjs
  *
+ * Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
  * Generates a stylized, multi-part cardiopulmonary GLB asset
  * (`assets/cardiopulmonary_stylized.glb`) with separately named Heart,
  * Lungs, Trachea/Bronchi, and Major Vessels meshes for Three.js GLTFLoader.

@@ -1,6 +1,7 @@
 /**
  * anatomy3d.mjs
  *
+ * Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
  * Three.js WebGL stage controller for SepsisLens.
  * Loads the bundled local GLB asset via GLTFLoader, provides OrbitControls,
  * organ raycasting (click vs drag), subtle cycle-timed motion, ResizeObserver,

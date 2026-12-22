@@ -1,6 +1,7 @@
 /**
  * charts.mjs
  *
+ * Author: Mekala Rama Venkata Charan (@RamaVenkataCharan)
  * Pure SVG builders for the semicircular risk gauge (renderRisk)
  * and straight-line 3-point vital trend chart with gap support (drawChart).
  */

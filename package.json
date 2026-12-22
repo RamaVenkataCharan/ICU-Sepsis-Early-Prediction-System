@@ -1,6 +1,7 @@
 {
   "name": "sepsislens-3d-ui",
   "version": "1.0.0",
+  "author": "Mekala Rama Venkata Charan <ramavenkatacharan@gmail.com>",
   "private": true,
   "type": "module",
   "scripts": {
