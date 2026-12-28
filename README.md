@@ -1,7 +1,7 @@
 <div align="center">
 
 # SepsisLens — Interactive 3D ICU Sepsis Early Prediction System
-
+    
 **Developed by [Mekala Rama Venkata Charan](https://github.com/RamaVenkataCharan)**
 
 *An end-to-end clinical machine learning research system and interactive Three.js 3D physiological dashboard for early ICU sepsis risk assessment.*
